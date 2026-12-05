@@ -729,6 +729,14 @@
               </div>
             </div>
 
+            <div class="space-y-3">
+              ${buildCondicoesOsHtml()}
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border border-[#084B9A]/30 bg-blue-50/60 text-xs text-[#052B5C] cursor-pointer">
+                <input type="checkbox" id="os-ciencia-condicoes" required class="mt-0.5 h-4 w-4 accent-[#084B9A]" />
+                <span><strong>Cliente ciente:</strong> confirme que as condições acima foram apresentadas ao cliente e que ele recebeu ciência sobre validade do orçamento, taxa de diagnóstico, prazo de retirada, armazenamento e abandono do equipamento.</span>
+              </label>
+            </div>
+
             <div class="flex flex-wrap justify-end gap-3">
               <button type="submit" data-print-after="0"
                 class="px-6 py-3 rounded-xl bg-[#084B9A] hover:bg-[#05336B] text-white text-sm font-extrabold shadow-sm cursor-pointer">
@@ -1863,6 +1871,8 @@
     const ACTIVE_VIEW_KEY = 'wb_networks_active_view_v1';
     const LOCAL_USER_KEY = 'wb_networks_local_user_v1';
     const APP_YEAR = new Date().getFullYear();
+    const OS_ORCAMENTO_VALIDADE_PADRAO = 3;
+    const OS_TAXA_GUARDA_DIARIA = 5.00;
     const EMPRESA_CONFIG = {
       nome: 'WB Networks — Demonstração',
       cnpj: '00.000.000/0001-00',
@@ -2948,6 +2958,41 @@
       renderClientPortal(ordem, cli);
     });
 
+    function buildCondicoesOsHtml(compacto = false) {
+      const taxa = OS_TAXA_GUARDA_DIARIA.toFixed(2).replace('.', ',');
+      return `<div class="${compacto ? 'p-3 text-[10px]' : 'p-4 text-xs'} rounded-xl border border-amber-200 bg-amber-50 text-amber-950 space-y-2 leading-relaxed">
+        <div class="font-black uppercase tracking-wide flex items-center gap-2"><i class="fa-solid fa-file-signature text-[#F37021]"></i> Ciência e condições da Ordem de Serviço</div>
+        <ol class="list-decimal pl-4 space-y-1">
+          <li><strong>Orçamento e desistência:</strong> este orçamento é válido por <strong>${OS_ORCAMENTO_VALIDADE_PADRAO} dias</strong>. A aprovação presencial, por assinatura, WhatsApp, mensagem ou Portal do Cliente autoriza o início imediato do serviço. Em caso de desistência após a aprovação, poderão ser cobradas as horas técnicas trabalhadas e as peças adquiridas ou encomendadas para o reparo.</li>
+          <li><strong>Orçamento não aprovado:</strong> será cobrada a taxa de análise técnica/diagnóstico de <strong>R$ 70,00</strong>.</li>
+          <li><strong>Retirada e armazenamento:</strong> após a notificação de conclusão do serviço ou recusa do orçamento, o cliente terá <strong>30 dias</strong> para retirar o equipamento sem custos adicionais. Após esse prazo, será cobrada taxa de guarda e armazenamento de <strong>R$ ${taxa} por dia de atraso</strong>.</li>
+          <li><strong>Abandono do equipamento:</strong> decorridos <strong>90 dias</strong> da notificação, sem retirada ou resposta aos contatos da loja, o bem poderá ser considerado abandonado nos termos do Art. 1.275 do Código Civil, autorizando a assistência técnica a dar a destinação cabível — descarte ecológico, desmontagem ou venda — para cobertura dos custos de guarda e serviços prestados.</li>
+        </ol>
+      </div>`;
+    }
+
+    function buildCondicoesOsPrintHtml() {
+      const taxa = OS_TAXA_GUARDA_DIARIA.toFixed(2).replace('.', ',');
+      return `<div style="margin-top:16px;padding:12px;border:1px solid #f6c98b;background:#fffaf2;font-size:10px;line-height:1.55;color:#422006"><strong style="font-size:11px;color:#92400e">CIÊNCIA E CONDIÇÕES DA ORDEM DE SERVIÇO</strong><ol style="margin:6px 0 0 18px;padding:0"><li><strong>Orçamento e desistência:</strong> validade de <strong>${OS_ORCAMENTO_VALIDADE_PADRAO} dias</strong>. A aprovação presencial, por assinatura, WhatsApp, mensagem ou Portal autoriza o início imediato. Em caso de desistência após a aprovação, poderão ser cobradas horas técnicas trabalhadas e peças adquiridas ou encomendadas.</li><li><strong>Orçamento não aprovado:</strong> taxa de análise técnica/diagnóstico de <strong>R$ 70,00</strong>.</li><li><strong>Retirada e armazenamento:</strong> após a notificação de conclusão ou recusa, o cliente tem <strong>30 dias</strong> para retirar o equipamento sem custo. Após esse prazo: taxa de guarda de <strong>R$ ${taxa} por dia</strong>.</li><li><strong>Abandono:</strong> após <strong>90 dias</strong> da notificação, sem retirada ou resposta, o bem poderá ser considerado abandonado nos termos do Art. 1.275 do Código Civil, com destinação cabível para cobertura dos custos de guarda e serviços.</li></ol></div>`;
+    }
+
+    function registrarCienciaCondicoes(os, via = 'Portal do Cliente') {
+      const agora = new Date();
+      os.cienciaCondicoes = true;
+      os.cienciaCondicoesEm = agora.toISOString();
+      os.cienciaCondicoesVia = via;
+    }
+
+    function validarCienciaPortal() {
+      const check = document.getElementById('portal-ciencia-condicoes');
+      if (!check?.checked) {
+        showToast('Marque a ciência das condições da OS antes de autorizar ou recusar o orçamento.', 'error');
+        check?.focus();
+        return false;
+      }
+      return true;
+    }
+
     function renderClientPortal(ordem, cli) {
       const resp = db.funcionarios.find(f => f.id === ordem.responsavelId);
       const steps = ['Aguardando Análise do Técnico', 'Esperando Autorização do Cliente', 'Autorizado pelo Cliente', 'Em Manutenção', 'Espera de Peça', 'Concluído', 'Entregue ao Cliente'];
@@ -2991,7 +3036,7 @@
               <p><strong>Serviço / mão de obra:</strong> R$ ${Number(ordem.valorServico || 0).toFixed(2)}</p>
               <p><strong>Peças:</strong> R$ ${(Array.isArray(ordem.pecasUsadas) ? ordem.pecasUsadas.reduce((acc, p) => acc + Number(p.preco || 0) * Number(p.qtd || 1), 0) : 0).toFixed(2)}</p>
               <p><strong>Valor Total do Orçamento / Serviço:</strong> <span class="font-black text-emerald-600">R$ ${Number(ordem.valor || 0).toFixed(2)}</span></p>
-              <p><strong>Validade do orçamento:</strong> ${Number(ordem.validadeOrcamentoDias || 7)} dias</p>
+              <p><strong>Validade do orçamento:</strong> ${Number(ordem.validadeOrcamentoDias || OS_ORCAMENTO_VALIDADE_PADRAO)} dias</p>
             </div>
             <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
               <p><strong>Relato Inicial do Cliente:</strong> ${ordem.defeito}</p>
@@ -3011,6 +3056,8 @@
           ${ordem.situacao === 'Esperando Autorização do Cliente' || ordem.orcamentoStatus === 'Esperando Autorização do Cliente' ? `
             <div class="rounded-2xl border-2 border-amber-200 bg-amber-50 p-4 space-y-3">
               <div class="flex items-start gap-3"><span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-user-check"></i></span><div><h4 class="text-sm font-black text-amber-950">Sua autorização é necessária</h4><p class="text-xs text-amber-900/80 mt-1">Confira o diagnóstico, as peças e o valor total. Autorize para liberar a manutenção ou recuse para encerrar esta ordem.</p></div></div>
+              ${buildCondicoesOsHtml()}
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border border-amber-300 bg-white/70 text-xs text-amber-950 cursor-pointer"><input type="checkbox" id="portal-ciencia-condicoes" class="mt-0.5 h-4 w-4 accent-[#084B9A]" /><span><strong>Li e estou ciente</strong> das condições da Ordem de Serviço, incluindo validade de 3 dias, taxa de diagnóstico, cobrança de horas/peças após aprovação, prazo de retirada, armazenamento e regras de abandono.</span></label>
               <div class="flex flex-col sm:flex-row gap-2">
                 <button type="button" onclick="autorizarOrdemPeloPortal(${ordem.id})" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-circle-check mr-1"></i> Autorizar serviço — R$ ${Number(ordem.valor || 0).toFixed(2)}</button>
                 <button type="button" onclick="recusarOrdemPeloPortal(${ordem.id})" class="py-2.5 px-4 rounded-xl bg-white hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-circle-xmark mr-1"></i> Recusar orçamento</button>
@@ -3035,11 +3082,13 @@
     async function autorizarOrdemPeloPortal(osId) {
       const os = db.ordens.find(o => o.id === osId);
       if (!os || isOsEncerrada(os)) return;
+      if (!validarCienciaPortal()) return;
       os.situacao = 'Autorizado pelo Cliente';
       os.orcamentoStatus = 'Aprovado pelo Cliente';
       os.autorizadoEm = new Date().toLocaleString('pt-BR');
       os.autorizadoEmIso = new Date().toISOString();
       os.autorizadoViaPortal = true;
+      registrarCienciaCondicoes(os, 'Portal do Cliente — autorização');
       registrarAuditoria('Orçamento autorizado pelo cliente', 'OS', os.id, 'Autorização realizada no Portal do Cliente');
       if (window.__wbPortalDocument) {
         const { data, error } = await supabaseClient.rpc('update_client_os_authorization', { p_code: os.codigo, p_document: window.__wbPortalDocument, p_approved: true });
@@ -3055,10 +3104,12 @@
     async function recusarOrdemPeloPortal(osId) {
       const os = db.ordens.find(o => o.id === osId);
       if (!os || isOsEncerrada(os)) return;
+      if (!validarCienciaPortal()) return;
       if (!window.confirm('Deseja realmente recusar este orçamento? A ordem será encerrada para a equipe técnica.')) return;
       os.situacao = 'Recusado pelo Cliente';
       os.orcamentoStatus = 'Reprovado pelo Cliente';
       os.encerrada = true;
+      registrarCienciaCondicoes(os, 'Portal do Cliente — recusa');
       os.dataEncerramento = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
       if (window.__wbPortalDocument) {
         const { error } = await supabaseClient.rpc('update_client_os_authorization', { p_code: os.codigo, p_document: window.__wbPortalDocument, p_approved: false });
@@ -3369,7 +3420,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const totalPecas = pecasOs.reduce((acc, p) => acc + Number(p.preco || 0) * Number(p.qtd || 1), 0);
       const valorServico = o.valorServico !== undefined ? Number(o.valorServico) : Math.max(0, Number(o.valor || 0) - totalPecas);
       const totalGeral = Number(o.valor || 0);
-      const validade = Number(o.validadeOrcamentoDias || 7);
+      const validade = Number(o.validadeOrcamentoDias || OS_ORCAMENTO_VALIDADE_PADRAO);
       const statusAceite = o.orcamentoStatus === 'Aprovado pelo Cliente' ? 'Aprovado pelo cliente' : o.orcamentoStatus === 'Reprovado pelo Cliente' ? 'Recusado pelo cliente' : 'Aguardando decisão do cliente';
       const linhasPecas = pecasOs.length > 0
         ? pecasOs.map(p => `<tr><td>${p.nome}</td><td style="text-align:center;">${Number(p.qtd || 1)}</td><td style="text-align:right;">R$ ${Number(p.preco || 0).toFixed(2)}</td><td style="text-align:right;">R$ ${(Number(p.preco || 0) * Number(p.qtd || 1)).toFixed(2)}</td></tr>`).join('')
@@ -3388,6 +3439,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
           <table style="width:100%; border-collapse:collapse; font-size:12px; margin:12px 0;"><thead><tr style="background:#052B5C; color:white;"><th style="padding:9px; text-align:left;">Descrição</th><th style="padding:9px;">Qtd.</th><th style="padding:9px; text-align:right;">Unitário</th><th style="padding:9px; text-align:right;">Total</th></tr></thead><tbody>${linhasPecas}<tr style="border-top:1px solid #cbd5e1;"><td style="padding:8px;">Serviço / mão de obra</td><td style="padding:8px; text-align:center;">1</td><td style="padding:8px; text-align:right;">R$ ${valorServico.toFixed(2)}</td><td style="padding:8px; text-align:right;">R$ ${valorServico.toFixed(2)}</td></tr></tbody></table>
           <div style="display:flex; justify-content:flex-end;"><div style="min-width:280px; border-top:2px solid #052B5C; padding-top:9px; font-size:13px; line-height:1.8;"><div style="display:flex; justify-content:space-between;"><span>Subtotal peças:</span><strong>R$ ${totalPecas.toFixed(2)}</strong></div><div style="display:flex; justify-content:space-between;"><span>Serviço / mão de obra:</span><strong>R$ ${valorServico.toFixed(2)}</strong></div><div style="display:flex; justify-content:space-between; font-size:18px; color:#084B9A;"><span><strong>TOTAL:</strong></span><strong>R$ ${totalGeral.toFixed(2)}</strong></div></div></div>
           <div style="margin-top:16px; padding:12px; border:1px solid #fed7aa; background:#fffaf2; font-size:11px; line-height:1.6;"><strong>CONDIÇÕES DO SERVIÇO</strong><br/>Prazo estimado: ${o.tempoReparo || 'A confirmar após diagnóstico'} • Forma de pagamento: ${o.formaPagamento || 'A combinar'} • Garantia: ${o.garantia || '2 meses (WB Networks)'}<br/>Validade deste orçamento: ${validade} dias • Situação do aceite: <strong>${statusAceite}</strong></div>
+          ${buildCondicoesOsPrintHtml()}
           <div style="display:flex; justify-content:space-between; gap:30px; margin-top:34px; font-size:11px; text-align:center;"><div style="width:45%; border-top:1px solid #64748b; padding-top:6px;">WB Networks / Responsável técnico</div><div style="width:45%; border-top:1px solid #64748b; padding-top:6px;">Cliente / Aceite do orçamento</div></div>
           <p style="font-size:10px; color:#64748b; margin-top:22px; text-align:center;">Este documento é um orçamento e ordem de serviço. Não substitui nota fiscal. A execução de serviços adicionais depende de nova aprovação do cliente.</p>
         </div>`;
@@ -3422,6 +3474,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
           <p style="font-size:12px; margin:4px 0;"><strong>Análise / O que será feito:</strong> ${o.relatoAnalise || '-'}</p>
           <p style="font-size:12px; margin:4px 0;"><strong>Serviço / O que foi feito:</strong> ${o.servicoRealizado || o.resolucaoProblema || '-'}</p>
           <p style="font-size:12px; margin:8px 0;"><strong>Serviço:</strong> R$ ${valorServico.toFixed(2)} • <strong>Peças:</strong> R$ ${totalPecas.toFixed(2)} • <strong>Total:</strong> R$ ${Number(o.valor || 0).toFixed(2)}</p>
+          ${buildCondicoesOsPrintHtml()}
         </div>
       `;
       executePrintHtml(html);
@@ -3687,7 +3740,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
                     <span class="text-[11px] font-black uppercase text-amber-950">
                       <i class="fa-solid fa-user-check text-[#F37021] mr-1"></i> Passo C — Decisão do Cliente (R$ <span id="tec-total-inline-${o.id}">${totalGeral.toFixed(2)}</span>)
                     </span>
-                    <div class="flex items-center gap-2"><label class="text-[10px] font-bold text-slate-600">Validade (dias)<input id="tec-validade-${o.id}" type="number" min="1" max="90" value="${Number(o.validadeOrcamentoDias || 7)}" class="ml-1 w-14 px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-bold" /></label><span class="text-[11px] font-bold text-slate-700">${getAutorizacaoLabel(o)}</span></div>
+                    <div class="flex items-center gap-2"><label class="text-[10px] font-bold text-slate-600">Validade (dias)<input id="tec-validade-${o.id}" type="number" min="1" max="90" value="${Number(o.validadeOrcamentoDias || OS_ORCAMENTO_VALIDADE_PADRAO)}" class="ml-1 w-14 px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-bold" /></label><span class="text-[11px] font-bold text-slate-700">${getAutorizacaoLabel(o)}</span></div>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button type="button" onclick="clienteAutorizaServico(${o.id})"
@@ -3930,7 +3983,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const servicoRealizado = (document.getElementById(`tec-servico-feito-${osId}`)?.value ?? os.servicoRealizado ?? '').trim();
       const tipoLancamento = document.getElementById(`tec-tipo-lancamento-${osId}`)?.value || os.tipoLancamentoTecnico || 'peca';
       const observacaoTecnica = (document.getElementById(`tec-observacao-${osId}`)?.value ?? os.observacaoTecnica ?? '').trim();
-      const validadeOrcamentoDias = Math.min(90, Math.max(1, Number(document.getElementById(`tec-validade-${osId}`)?.value || os.validadeOrcamentoDias || 7)));
+      const validadeOrcamentoDias = Math.min(90, Math.max(1, Number(document.getElementById(`tec-validade-${osId}`)?.value || os.validadeOrcamentoDias || OS_ORCAMENTO_VALIDADE_PADRAO)));
 
       const totalPecas = (os.pecasUsadas || []).reduce((acc, p) => acc + Number(p.preco || 0) * Number(p.qtd || 1), 0);
 
@@ -4495,6 +4548,10 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
 
     document.getElementById('os-form').addEventListener('submit', function(e) {
       e.preventDefault();
+      if (!document.getElementById('os-ciencia-condicoes')?.checked) {
+        showToast('Confirme a ciência do cliente sobre as condições da OS antes de abrir o atendimento.', 'error');
+        return;
+      }
       const shouldPrintAfter = e.submitter && e.submitter.dataset.printAfter === '1';
       const nextId = db.ordens.length > 0 ? Math.max(...db.ordens.map(o => o.id)) + 1 : 101;
       const checks = Array.from(document.querySelectorAll('.os-check:checked')).map(c => c.value);
@@ -4565,6 +4622,10 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         prioridade: document.getElementById('os-prioridade').value,
         situacao: 'Aguardando Análise do Técnico',
         orcamentoStatus: 'Esperando Autorização do Cliente',
+        validadeOrcamentoDias: OS_ORCAMENTO_VALIDADE_PADRAO,
+        cienciaCondicoes: true,
+        cienciaCondicoesEm: new Date().toISOString(),
+        cienciaCondicoesVia: 'Abertura da OS — atendimento presencial',
         garantia: document.getElementById('os-garantia').value.trim(),
         tempoReparo: document.getElementById('os-tempo').value.trim(),
         valorServico: valorInicial,
