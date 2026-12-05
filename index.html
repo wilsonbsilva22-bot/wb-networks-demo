@@ -874,9 +874,9 @@
               <span id="est-resumo-pecas-qtd" class="text-[11px] text-slate-400">0 unidades em peças</span>
             </div>
             <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
-              <span class="text-[11px] font-extrabold uppercase text-slate-500 block">Investido em Aparelhos Revenda</span>
-              <strong id="est-resumo-revenda-custo" class="text-xl sm:text-2xl font-black text-[#F37021] block mt-1">R$ 0,00</strong>
-              <span id="est-resumo-revenda-qtd" class="text-[11px] text-slate-400">0 aparelhos para revenda</span>
+              <span class="text-[11px] font-extrabold uppercase text-slate-500 block">Peças em Estoque</span>
+              <strong id="est-resumo-pecas-qtd-card" class="text-xl sm:text-2xl font-black text-[#F37021] block mt-1">0</strong>
+              <span class="text-[11px] text-slate-400">unidades disponíveis para OS</span>
             </div>
             <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
               <span class="text-[11px] font-extrabold uppercase text-slate-500 block">Valor Total em Estoque (Venda)</span>
@@ -900,7 +900,7 @@
             </div>
 
             <div id="est-det-conteudo" class="text-xs text-slate-500">
-              Selecione uma linha na tabela de <strong>Peças Compradas para a Loja</strong> ou de <strong>Equipamentos para Revenda</strong> para visualizar custo unitário, investimento total no estoque, preço de venda, margem (%) e lucro estimado.
+              Selecione uma linha na tabela de <strong>Peças Compradas para a Loja</strong> para visualizar custo unitário, investimento total no estoque, preço de venda, margem (%) e lucro estimado.
             </div>
           </div>
 
@@ -966,16 +966,54 @@
               </div>
             </form>
 
-
+            <section id="estoque-fornecedores" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                  <span class="px-2.5 py-0.5 rounded bg-orange-50 text-[#F37021] text-[10px] font-black uppercase">Cadastro 2 • Fornecedores</span>
+                  <h3 class="text-base font-black text-[#052B5C] mt-1"><i class="fa-solid fa-truck-field text-[#F37021] mr-1.5"></i> Fornecedores e o que cada um vende</h3>
+                  <p class="text-xs text-slate-500">Mantenha contatos e produtos fornecidos para comprar peças com mais rapidez.</p>
+                </div>
+                <button type="button" onclick="document.getElementById('estoque-pecas-inventario')?.scrollIntoView({behavior:'smooth', block:'start'})" class="px-4 py-2.5 rounded-xl bg-[#084B9A] hover:bg-[#05336B] text-white text-xs font-extrabold cursor-pointer">
+                  <i class="fa-solid fa-boxes-stacked mr-1"></i> Ver estoque de peças
+                </button>
+              </div>
+              <form id="fornecedor-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Fornecedor / Empresa *</label>
+                  <input type="text" id="fornecedor-nome" required placeholder="Ex: Distribuidora Norte Tech" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-[#084B9A]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Contato / WhatsApp</label>
+                  <input type="text" id="fornecedor-contato" placeholder="(95) 99999-0000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-[#084B9A]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Categoria principal</label>
+                  <select id="fornecedor-categoria" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                    <option>Celulares (Tela/Bateria)</option><option>Notebooks &amp; PCs</option><option>Placas &amp; Componentes</option><option>Acessórios &amp; Periféricos</option><option>Multimarcas</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Peças / produtos que vende *</label>
+                  <input type="text" id="fornecedor-produtos" required placeholder="Ex: telas OLED, baterias, conectores, SSD" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-[#084B9A]" />
+                </div>
+                <div class="sm:col-span-2 flex justify-end">
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#F37021] hover:bg-[#D95D14] text-white text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i> Cadastrar fornecedor</button>
+                </div>
+              </form>
+              <div id="fornecedores-lista" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </section>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div id="estoque-pecas-inventario" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-extrabold text-[#052B5C] text-sm"><i class="fa-solid fa-microchip text-[#084B9A] mr-1.5"></i> Peças Compradas para a Loja (Clique na linha para ver os valores)</h3>
                 <p class="text-[11px] text-slate-500">Peças e componentes que geram valor de estoque para reparos e vendas.</p>
               </div>
-              <span id="est-pecas-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-[#084B9A]">0 peças</span>
+              <div class="flex items-center gap-2">
+                <div class="relative"><i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i><input type="search" id="estoque-pecas-busca" oninput="renderEstoque()" placeholder="Pesquisar peça, categoria ou fornecedor" class="w-56 max-w-[70vw] pl-8 pr-3 py-2 rounded-lg border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-[#084B9A]" /></div>
+                <span id="est-pecas-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-[#084B9A]">0 peças</span>
+              </div>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
@@ -994,30 +1032,6 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="font-extrabold text-[#052B5C] text-sm"><i class="fa-solid fa-mobile-screen-button text-[#F37021] mr-1.5"></i> Equipamentos Comprados para Revenda (Clique na linha para ver os valores)</h3>
-                <p class="text-[11px] text-slate-500">Aparelhos comprados para revenda — clique no item para inspecionar todos os valores do estoque.</p>
-              </div>
-              <span id="est-revenda-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-orange-50 text-[#F37021]">0 aparelhos</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                    <th class="py-3 px-4">Equipamento / Série</th>
-                    <th class="py-3 px-4">Condição / Origem</th>
-                    <th class="py-3 px-4">Qtd. Estoque</th>
-                    <th class="py-3 px-4">Pago Unid. / Total Estoque</th>
-                    <th class="py-3 px-4">Revenda Unid. / Total</th>
-                    <th class="py-3 px-4 text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody id="estoque-revenda-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
-              </table>
-            </div>
-          </div>
         </section>
 
         <!-- VIEW 4: SEMINOVOS -->
@@ -1931,6 +1945,7 @@
         { id: 2, semiId: null, nome: 'SSD NVMe 512GB Kingston', categoria: 'Notebooks & PCs', qtd: 6, minimo: 3, custo: 190.00, preco: 340.00 },
         { id: 3, semiId: 1, nome: 'iPhone 13 128GB Meia-Noite [Seminovo / Usado]', categoria: 'Celulares (Tela/Bateria)', qtd: 1, minimo: 1, custo: 2100.00, preco: 2890.00 }
       ],
+      fornecedores: [],
       seminovos: [
         {
           id: 1, condicao: 'Seminovo / Usado', qtd: 1, modelo: 'iPhone 13 128GB Meia-Noite (Saúde Bateria 91%)', imei: '35678910111213',
@@ -4625,23 +4640,13 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
           custoUnit = Number(p.custo || 0);
           vendaUnit = Number(p.preco || 0);
         }
-      } else if (selectedEstoqueInspect && selectedEstoqueInspect.tipo === 'revenda') {
-        const s = (db.seminovos || []).find(item => item.id === selectedEstoqueInspect.id);
-        if (s) {
-          nome = s.modelo;
-          subinfo = `${s.condicao} • IMEI/Série: ${s.imei || 'N/I'} • Origem: ${s.vendedorNome || '-'} • Status: ${s.status}`;
-          tipoLabel = 'Equipamento para Revenda';
-          qtd = Number(s.qtd || 0);
-          custoUnit = Number(s.valorCompra || 0);
-          vendaUnit = Number(s.valorVenda || 0);
-        }
       }
 
       if (!nome) {
         tituloEl.textContent = 'Clique em qualquer peça ou aparelho abaixo para ver os valores';
         badgeEl.textContent = 'Aguardando seleção';
         badgeEl.className = 'px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold';
-        contEl.innerHTML = 'Selecione uma linha na tabela de <strong>Peças Compradas para a Loja</strong> ou de <strong>Equipamentos para Revenda</strong> para visualizar custo unitário, investimento total no estoque, preço de venda, margem (%) e lucro estimado.';
+        contEl.innerHTML = 'Selecione uma linha na tabela de <strong>Peças Compradas para a Loja</strong> para visualizar custo unitário, investimento total no estoque, preço de venda, margem (%) e lucro estimado.';
         return;
       }
 
@@ -4653,9 +4658,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
 
       tituloEl.textContent = nome;
       badgeEl.textContent = tipoLabel;
-      badgeEl.className = selectedEstoqueInspect.tipo === 'revenda'
-        ? 'px-3 py-1 rounded-xl bg-orange-50 text-[#F37021] text-xs font-extrabold'
-        : 'px-3 py-1 rounded-xl bg-blue-50 text-[#084B9A] text-xs font-extrabold';
+      badgeEl.className = 'px-3 py-1 rounded-xl bg-blue-50 text-[#084B9A] text-xs font-extrabold';
 
       contEl.innerHTML = `
         <p class="text-xs text-slate-500 mb-3">${subinfo}</p>
@@ -4689,18 +4692,44 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       `;
     }
 
+    function renderFornecedores() {
+      const container = document.getElementById('fornecedores-lista');
+      if (!container) return;
+      const fornecedores = db.fornecedores || [];
+      if (!fornecedores.length) {
+        container.innerHTML = '<div class="sm:col-span-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-xs text-slate-500">Nenhum fornecedor cadastrado. Adicione contatos e os produtos que cada empresa fornece.</div>';
+        return;
+      }
+      container.innerHTML = fornecedores.map(f => `
+        <article class="rounded-2xl border border-orange-100 bg-orange-50/40 p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h4 class="font-black text-sm text-[#052B5C] truncate">${f.nome}</h4>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-white border border-orange-200 text-[10px] font-bold text-[#F37021]">${f.categoria || 'Multimarcas'}</span>
+            </div>
+            <button type="button" onclick="deleteFornecedor(${f.id})" class="p-1.5 rounded-lg bg-white text-rose-600 hover:bg-rose-50 cursor-pointer" title="Excluir fornecedor"><i class="fa-solid fa-trash-can text-xs"></i></button>
+          </div>
+          <div class="mt-3 space-y-1.5 text-xs text-slate-600">
+            <p><i class="fa-brands fa-whatsapp w-4 text-emerald-600"></i> ${f.contato || 'Contato não informado'}</p>
+            <p><i class="fa-solid fa-box-open w-4 text-[#084B9A]"></i> <strong>Vende:</strong> ${f.produtos}</p>
+          </div>
+        </article>
+      `).join('');
+    }
+
     function renderEstoque() {
       const tbody = document.getElementById('estoque-table-body');
-      const revTbody = document.getElementById('estoque-revenda-table-body');
+      const busca = (document.getElementById('estoque-pecas-busca')?.value || '').trim().toLocaleLowerCase('pt-BR');
       let alertas = 0;
-
       const pecasLoja = (db.estoque || []).filter(item => !item.semiId);
-      const aparelhosRevenda = db.seminovos || [];
+      const pecasVisiveis = pecasLoja.filter(item => {
+        if (!busca) return true;
+        return [item.nome, item.categoria, item.fornecedor].some(value => String(value || '').toLocaleLowerCase('pt-BR').includes(busca));
+      });
 
       let pecasCustoTotal = 0;
       let pecasQtdTotal = 0;
       let pecasVendaTotal = 0;
-
       pecasLoja.forEach(item => {
         const qtd = Number(item.qtd || 0);
         const custo = Number(item.custo || 0);
@@ -4710,122 +4739,37 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         pecasVendaTotal += qtd * preco;
         if (qtd <= Number(item.minimo || 0)) alertas++;
       });
-
-      let revendaCustoTotal = 0;
-      let revendaQtdTotal = 0;
-      let revendaVendaTotal = 0;
-
-      aparelhosRevenda.forEach(s => {
-        const qtd = Number(s.qtd || 0);
-        const custo = Number(s.valorCompra || 0);
-        const preco = Number(s.valorVenda || 0);
-        revendaCustoTotal += qtd * custo;
-        revendaQtdTotal += qtd;
-        revendaVendaTotal += qtd * preco;
-        if (s.status !== 'Vendido' && qtd <= 1) alertas++;
-      });
-
-      const vendaGeral = pecasVendaTotal + revendaVendaTotal;
-      const lucroGeral = vendaGeral - (pecasCustoTotal + revendaCustoTotal);
-
+      const lucroTotal = pecasVendaTotal - pecasCustoTotal;
       const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
       setTxt('est-resumo-pecas-custo', `R$ ${pecasCustoTotal.toFixed(2)}`);
       setTxt('est-resumo-pecas-qtd', `${pecasQtdTotal} unidades em peças`);
-      setTxt('est-resumo-revenda-custo', `R$ ${revendaCustoTotal.toFixed(2)}`);
-      setTxt('est-resumo-revenda-qtd', `${revendaQtdTotal} aparelhos para revenda`);
-      setTxt('est-resumo-venda-total', `R$ ${vendaGeral.toFixed(2)}`);
-      setTxt('est-resumo-lucro-total', `R$ ${lucroGeral.toFixed(2)}`);
+      setTxt('est-resumo-pecas-qtd-card', `${pecasQtdTotal}`);
+      setTxt('est-resumo-venda-total', `R$ ${pecasVendaTotal.toFixed(2)}`);
+      setTxt('est-resumo-lucro-total', `R$ ${lucroTotal.toFixed(2)}`);
       setTxt('est-alerta-badge', `${alertas} alertas de reposição`);
-      setTxt('est-pecas-count-badge', `${pecasLoja.length} peças`);
-      setTxt('est-revenda-count-badge', `${aparelhosRevenda.length} aparelhos`);
+      setTxt('est-pecas-count-badge', busca ? `${pecasVisiveis.length} de ${pecasLoja.length} peças` : `${pecasLoja.length} peças`);
 
       if (tbody) {
-        tbody.innerHTML = pecasLoja.length === 0
-          ? `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">Nenhuma peça comprada para a loja cadastrada ainda.</td></tr>`
-          : pecasLoja.map(item => {
+        tbody.innerHTML = pecasVisiveis.length === 0
+          ? `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">${busca ? 'Nenhuma peça encontrada para esta busca.' : 'Nenhuma peça comprada para a loja cadastrada ainda.'}</td></tr>`
+          : pecasVisiveis.map(item => {
               const qtd = Number(item.qtd || 0);
               const custo = Number(item.custo || 0);
               const preco = Number(item.preco || 0);
               const baixo = qtd <= Number(item.minimo || 0);
               const isSelected = selectedEstoqueInspect && selectedEstoqueInspect.tipo === 'peca' && selectedEstoqueInspect.id === item.id;
-
               return `
-                <tr onclick="selecionarItemEstoqueParaValores('peca', ${item.id})"
-                  class="hover:bg-blue-50/60 transition cursor-pointer ${isSelected ? 'bg-blue-50 ring-1 ring-inset ring-[#084B9A]' : ''}">
-                  <td class="py-3 px-4 font-bold text-slate-800 text-xs">
-                    ${item.nome}
-                    <span class="block text-[10px] font-semibold text-[#084B9A] mt-0.5">Clique para ver valores do item</span>
-                  </td>
-                  <td class="py-3 px-4 text-xs text-slate-600">
-                    <span class="block font-semibold">${item.categoria}</span>
-                    <span class="text-[11px] text-slate-400">Origem: ${item.fornecedor || 'Loja / Atacado'}</span>
-                  </td>
-                  <td class="py-3 px-4">
-                    <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${baixo ? 'bg-rose-100 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">
-                      ${qtd} un ${baixo ? '(Repor!)' : ''}
-                    </span>
-                  </td>
-                  <td class="py-3 px-4 text-xs">
-                    <span class="block text-slate-500">Unid.: R$ ${custo.toFixed(2)}</span>
-                    <strong class="text-[#052B5C]">Estoque: R$ ${(qtd * custo).toFixed(2)}</strong>
-                  </td>
-                  <td class="py-3 px-4 text-xs">
-                    <span class="block text-slate-500">Unid.: R$ ${preco.toFixed(2)}</span>
-                    <strong class="text-emerald-700">Total: R$ ${(qtd * preco).toFixed(2)}</strong>
-                  </td>
-                  <td class="py-3 px-4 text-right whitespace-nowrap space-x-1" onclick="event.stopPropagation()">
-                    <button onclick="ajustarEstoque(${item.id}, 1)" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs cursor-pointer">+1</button>
-                    <button onclick="ajustarEstoque(${item.id}, -1)" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-bold text-xs cursor-pointer">-1</button>
-                    <button onclick="deleteEstoque(${item.id})" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
-                  </td>
-                </tr>
-              `;
+                <tr onclick="selecionarItemEstoqueParaValores('peca', ${item.id})" class="hover:bg-blue-50/60 transition cursor-pointer ${isSelected ? 'bg-blue-50 ring-1 ring-inset ring-[#084B9A]' : ''}">
+                  <td class="py-3 px-4 font-bold text-slate-800 text-xs">${item.nome}<span class="block text-[10px] font-semibold text-[#084B9A] mt-0.5">Clique para ver valores do item</span></td>
+                  <td class="py-3 px-4 text-xs text-slate-600"><span class="block font-semibold">${item.categoria}</span><span class="text-[11px] text-slate-400">Fornecedor: ${item.fornecedor || 'Loja / Atacado'}</span></td>
+                  <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${baixo ? 'bg-rose-100 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${qtd} un ${baixo ? '(Repor!)' : ''}</span></td>
+                  <td class="py-3 px-4 text-xs"><span class="block text-slate-500">Unid.: R$ ${custo.toFixed(2)}</span><strong class="text-[#052B5C]">Estoque: R$ ${(qtd * custo).toFixed(2)}</strong></td>
+                  <td class="py-3 px-4 text-xs"><span class="block text-slate-500">Unid.: R$ ${preco.toFixed(2)}</span><strong class="text-emerald-700">Total: R$ ${(qtd * preco).toFixed(2)}</strong></td>
+                  <td class="py-3 px-4 text-right whitespace-nowrap space-x-1" onclick="event.stopPropagation()"><button onclick="ajustarEstoque(${item.id}, 1)" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs cursor-pointer">+1</button><button onclick="ajustarEstoque(${item.id}, -1)" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-bold text-xs cursor-pointer">-1</button><button onclick="deleteEstoque(${item.id})" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button></td>
+                </tr>`;
             }).join('');
       }
-
-      if (revTbody) {
-        revTbody.innerHTML = aparelhosRevenda.length === 0
-          ? `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">Nenhum equipamento para revenda cadastrado ainda.</td></tr>`
-          : aparelhosRevenda.map(s => {
-              const qtd = Number(s.qtd || 0);
-              const custo = Number(s.valorCompra || 0);
-              const preco = Number(s.valorVenda || 0);
-              const isSelected = selectedEstoqueInspect && selectedEstoqueInspect.tipo === 'revenda' && selectedEstoqueInspect.id === s.id;
-
-              return `
-                <tr onclick="selecionarItemEstoqueParaValores('revenda', ${s.id})"
-                  class="hover:bg-orange-50/50 transition cursor-pointer ${isSelected ? 'bg-orange-50/80 ring-1 ring-inset ring-[#F37021]' : ''}">
-                  <td class="py-3 px-4 text-xs">
-                    <p class="font-bold text-slate-800">${s.modelo}</p>
-                    <span class="font-mono text-[11px] text-slate-400">IMEI/Série: ${s.imei || 'N/I'} • </span>
-                    <span class="text-[10px] font-semibold text-[#F37021]">Clique para ver valores</span>
-                  </td>
-                  <td class="py-3 px-4 text-xs">
-                    <span class="px-2 py-0.5 rounded bg-blue-50 text-[#084B9A] text-[10px] font-extrabold">${s.condicao}</span>
-                    <span class="block text-[11px] text-slate-500 mt-1">Origem: ${s.vendedorNome || '-'}</span>
-                  </td>
-                  <td class="py-3 px-4 text-xs">
-                    <span class="px-2.5 py-1 rounded-full font-bold ${s.status === 'Pronto para Venda' && qtd > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
-                      ${qtd} un (${s.status})
-                    </span>
-                  </td>
-                  <td class="py-3 px-4 text-xs">
-                    <span class="block text-slate-500">Pago Unid.: R$ ${custo.toFixed(2)}</span>
-                    <strong class="text-[#052B5C]">Estoque: R$ ${(qtd * custo).toFixed(2)}</strong>
-                  </td>
-                  <td class="py-3 px-4 text-xs">
-                    <span class="block text-slate-500">Revenda Unid.: R$ ${preco.toFixed(2)}</span>
-                    <strong class="text-emerald-700">Total: R$ ${(qtd * preco).toFixed(2)}</strong>
-                  </td>
-                  <td class="py-3 px-4 text-right whitespace-nowrap space-x-1" onclick="event.stopPropagation()">
-                    <button onclick="puxarParaVenda(${s.id})" class="px-2.5 py-1 rounded-lg bg-[#F37021] text-white text-xs font-bold cursor-pointer">Vender</button>
-                    <button onclick="deleteSemi(${s.id})" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
-                  </td>
-                </tr>
-              `;
-            }).join('');
-      }
-
+      renderFornecedores();
       renderEstoqueDetalhesSelecionado();
     }
 
@@ -4880,6 +4824,33 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       renderEstoque();
       showToast('Peça comprada para a loja adicionada e valor do estoque atualizado!');
     });
+
+    document.getElementById('fornecedor-form')?.addEventListener('submit', function(e) {
+      e.preventDefault();
+      db.fornecedores = db.fornecedores || [];
+      const nextId = db.fornecedores.length ? Math.max(...db.fornecedores.map(item => Number(item.id) || 0)) + 1 : 1;
+      db.fornecedores.unshift({
+        id: nextId,
+        nome: document.getElementById('fornecedor-nome').value.trim(),
+        contato: document.getElementById('fornecedor-contato').value.trim(),
+        categoria: document.getElementById('fornecedor-categoria').value,
+        produtos: document.getElementById('fornecedor-produtos').value.trim()
+      });
+      saveDatabase();
+      this.reset();
+      renderFornecedores();
+      showToast('Fornecedor cadastrado com os produtos que vende.');
+    });
+
+    function deleteFornecedor(id) {
+      const fornecedor = (db.fornecedores || []).find(item => item.id === id);
+      if (!fornecedor) return;
+      if (!confirm(`Excluir o fornecedor "${fornecedor.nome}"?`)) return;
+      db.fornecedores = db.fornecedores.filter(item => item.id !== id);
+      saveDatabase();
+      renderFornecedores();
+      showToast('Fornecedor removido.');
+    }
 
     function alterarCatalogoCelularRevenda() {
       const categoria = document.getElementById('rev-categoria')?.value;
