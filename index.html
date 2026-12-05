@@ -3748,7 +3748,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
                     <span class="text-[11px] font-black uppercase text-amber-950">
                       <i class="fa-solid fa-user-check text-[#F37021] mr-1"></i> Passo C — Decisão do Cliente (R$ <span id="tec-total-inline-${o.id}">${totalGeral.toFixed(2)}</span>)
                     </span>
-                    <div class="flex items-center gap-2"><label class="text-[10px] font-bold text-slate-600">Validade (dias)<input id="tec-validade-${o.id}" type="number" min="1" max="90" value="${Number(o.validadeOrcamentoDias || OS_ORCAMENTO_VALIDADE_PADRAO)}" class="ml-1 w-14 px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-bold" /></label><span class="text-[11px] font-bold text-slate-700">${getAutorizacaoLabel(o)}</span></div>
+                    <div class="flex items-center gap-2"><label class="text-[10px] font-bold text-slate-600">Validade fixa<input id="tec-validade-${o.id}" type="number" value="${OS_ORCAMENTO_VALIDADE_PADRAO}" readonly class="ml-1 w-14 px-2 py-1 rounded-lg border border-slate-300 bg-slate-100 text-[11px] font-bold" /></label><span class="text-[11px] font-bold text-slate-700">${getAutorizacaoLabel(o)}</span></div>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button type="button" onclick="clienteAutorizaServico(${o.id})"
@@ -3991,7 +3991,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const servicoRealizado = (document.getElementById(`tec-servico-feito-${osId}`)?.value ?? os.servicoRealizado ?? '').trim();
       const tipoLancamento = document.getElementById(`tec-tipo-lancamento-${osId}`)?.value || os.tipoLancamentoTecnico || 'peca';
       const observacaoTecnica = (document.getElementById(`tec-observacao-${osId}`)?.value ?? os.observacaoTecnica ?? '').trim();
-      const validadeOrcamentoDias = Math.min(90, Math.max(1, Number(document.getElementById(`tec-validade-${osId}`)?.value || os.validadeOrcamentoDias || OS_ORCAMENTO_VALIDADE_PADRAO)));
+      const validadeOrcamentoDias = OS_ORCAMENTO_VALIDADE_PADRAO;
 
       const totalPecas = (os.pecasUsadas || []).reduce((acc, p) => acc + Number(p.preco || 0) * Number(p.qtd || 1), 0);
 
