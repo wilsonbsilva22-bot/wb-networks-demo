@@ -4724,7 +4724,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const pecasLoja = (db.estoque || []).filter(item => !item.semiId);
       const pecasVisiveis = pecasLoja.filter(item => {
         if (!busca) return true;
-        return [item.nome, item.categoria, item.fornecedor].some(value => String(value || '').toLocaleLowerCase('pt-BR').includes(busca));
+        return [item.nome, item.categoria, item.fornecedor || 'Loja / Atacado'].some(value => String(value || '').toLocaleLowerCase('pt-BR').includes(busca));
       });
 
       let pecasCustoTotal = 0;
