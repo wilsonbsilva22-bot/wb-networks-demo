@@ -34,6 +34,11 @@
     .tech-os-details > summary:after { content: '\f078'; font-family: 'Font Awesome 6 Free'; font-weight: 900; float: right; color: #94a3b8; transition: transform .2s ease; }
     .tech-os-details[open] > summary:after { transform: rotate(180deg); }
     .tech-step { min-height: 54px; }
+    #app-boot-screen { position: fixed; inset: 0; z-index: 20000; display: flex; align-items: center; justify-content: center; background: #f1f5f9; transition: opacity .18s ease; }
+    #app-boot-screen.is-ready { opacity: 0; pointer-events: none; }
+    #app-boot-screen .boot-card { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border: 1px solid #dbe4ef; border-radius: 16px; background: #fff; box-shadow: 0 12px 32px rgba(15, 23, 42, .08); color: #052B5C; font-size: 13px; font-weight: 800; }
+    #app-boot-screen .boot-spinner { width: 20px; height: 20px; border: 3px solid #dbeafe; border-top-color: #084B9A; border-radius: 999px; animation: wbSpin .7s linear infinite; }
+    @keyframes wbSpin { to { transform: rotate(360deg); } }
     @media print {
       body * { visibility: hidden; }
       #print-area, #print-area * { visibility: visible; }
@@ -70,6 +75,7 @@
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased selection:bg-orange-500 selection:text-white">
 
+  <div id="app-boot-screen" aria-live="polite"><div class="boot-card"><span class="boot-spinner"></span><span>Restaurando sua sessão...</span></div></div>
   <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
   <div id="authorization-alert-float" class="hidden fixed top-20 right-4 z-[10000] w-[min(92vw,380px)] rounded-2xl border-2 border-emerald-300 bg-white shadow-2xl overflow-hidden">
     <div class="p-4 flex items-start gap-3"><div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-bell fa-shake"></i></div><div class="min-w-0"><strong class="block text-sm text-emerald-900">Nova autorização recebida</strong><p id="authorization-alert-text" class="text-xs text-slate-600 mt-1"></p><button type="button" onclick="abrirAreaPeloAlerta()" class="mt-2 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold">Abrir Área do Técnico</button><button type="button" onclick="fecharAlertaAutorizacao()" class="ml-2 text-[11px] font-bold text-slate-500">Fechar</button></div></div>
@@ -1840,6 +1846,8 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_AmNxRBTT9qiGOaXLfUI7Tw_a7yep51k';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     const STORAGE_KEY = 'wb_networks_erp_db_v6';
+    const ACTIVE_VIEW_KEY = 'wb_networks_active_view_v1';
+    const LOCAL_USER_KEY = 'wb_networks_local_user_v1';
     const APP_YEAR = new Date().getFullYear();
     const EMPRESA_CONFIG = {
       nome: 'WB Networks — Demonstração',
@@ -1854,6 +1862,7 @@
     let memoryFallback = null;
     let supabaseSession = null;
     let remoteStateReady = false;
+    let appBooting = true;
     let remoteSyncTimer = null;
     let remoteRealtimeChannel = null;
 
@@ -2779,18 +2788,39 @@
       hiddenEl.value = partes.join(' • ');
     }
 
-    function enterAuthenticatedSession(user) {
+    function getSavedView() {
+      try {
+        const saved = window.localStorage.getItem(ACTIVE_VIEW_KEY);
+        return saved && VIEW_TITLES[saved] ? saved : 'dashboard';
+      } catch (e) {
+        return 'dashboard';
+      }
+    }
+
+    function finishAppBoot() {
+      appBooting = false;
+      const boot = document.getElementById('app-boot-screen');
+      if (boot) {
+        boot.classList.add('is-ready');
+        window.setTimeout(() => boot.remove(), 220);
+      }
+    }
+
+    function enterAuthenticatedSession(user, options = {}) {
       currentUser = user;
       document.getElementById('sidebar-user-name').textContent = user.nome;
       document.getElementById('sidebar-user-role').textContent = user.funcao;
       document.getElementById('sidebar-user-avatar').src = user.foto || 'https://placehold.co/120x120/084B9A/FFFFFF?text=WB';
 
+      try { window.localStorage.setItem(LOCAL_USER_KEY, JSON.stringify({ id: user.id, usuario: user.usuario })); } catch (e) {}
+
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('client-portal-screen').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
 
-      navigate('dashboard');
-      showToast(`Bem-vindo(a), ${user.nome}!`);
+      navigate(options.viewId || getSavedView());
+      finishAppBoot();
+      if (!options.restored) showToast(`Bem-vindo(a), ${user.nome}!`);
     }
 
     async function registrarAcessoSupabase() {
@@ -2855,9 +2885,11 @@
       supabaseSession = null;
       remoteStateReady = false;
       currentUser = null;
+      try { window.localStorage.removeItem(LOCAL_USER_KEY); } catch (e) {}
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
       document.getElementById('login-pass').value = '';
+      finishAppBoot();
     }
 
     document.getElementById('client-lookup-form').addEventListener('submit', async function(e) {
@@ -3049,6 +3081,8 @@
     }
 
     function navigate(viewId) {
+      if (!VIEW_TITLES[viewId]) viewId = 'dashboard';
+      try { window.localStorage.setItem(ACTIVE_VIEW_KEY, viewId); } catch (e) {}
       document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
       const target = document.getElementById(`view-${viewId}`);
       if (target) target.classList.remove('hidden');
@@ -5781,8 +5815,15 @@ CREATE TABLE compras_seminovos (
       if (online && supabaseSession) {
         const profile = applyRemoteUserProfile(supabaseSession.user);
         saveDatabase();
-        enterAuthenticatedSession(profile);
-        showToast('Sessão Supabase restaurada com persistência multiusuário.', 'success');
+        enterAuthenticatedSession(profile, { restored: true });
+      } else {
+        let localProfile = null;
+        try {
+          const savedUser = JSON.parse(window.localStorage.getItem(LOCAL_USER_KEY) || 'null');
+          if (savedUser) localProfile = (db.funcionarios || []).find(f => String(f.id) === String(savedUser.id) || String(f.usuario || '').toLowerCase() === String(savedUser.usuario || '').toLowerCase());
+        } catch (e) {}
+        if (localProfile) enterAuthenticatedSession(localProfile, { restored: true });
+        else finishAppBoot();
       }
       setInterval(() => {
         detectTechnicianStatusChanges();
