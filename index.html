@@ -473,6 +473,14 @@
             </div>
           </div>
 
+          <div class="bg-white rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-amber-100 flex flex-wrap items-center justify-between gap-2 bg-amber-50/50">
+              <div><h3 class="font-extrabold text-amber-950 text-sm"><i class="fa-solid fa-calendar-days text-amber-600 mr-1.5"></i>Retiradas próximas do prazo</h3><p class="text-[11px] text-amber-900/70 mt-0.5">Alertas internos calculados a partir da notificação de conclusão ou recusa.</p></div>
+              <span id="retirada-alert-count" class="text-xs font-black px-3 py-1 rounded-full bg-amber-100 text-amber-800">0 alertas</span>
+            </div>
+            <div id="retirada-alert-list" class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+          </div>
+
           <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3">
             <div class="flex-1 relative">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -2363,6 +2371,37 @@
         : { texto: `Vence em ${horas < 1 ? `${Math.max(1, Math.round(horas * 60))} min` : `${horas.toFixed(1)} h`}`, classe: 'bg-amber-100 text-amber-800 border-amber-300', icone: 'fa-clock' };
     }
 
+    function getRetiradaAlert(os) {
+      if (!os || os.dataEntrega || os.situacao === 'Entregue ao Cliente' || isOsPaga(os)) return null;
+      const statusFinal = ['Concluído', 'Recusado pelo Cliente'].includes(os.situacao) || os.orcamentoStatus === 'Reprovado pelo Cliente';
+      if (!statusFinal) return null;
+      const base = os.dataNotificacaoRetirada ? new Date(os.dataNotificacaoRetirada) : parsePtDate(os.dataEncerramento);
+      if (!base || Number.isNaN(base.getTime())) return null;
+      const dias = Math.floor((Date.now() - base.getTime()) / 86400000);
+      if (dias < 23) return null;
+      const restantes = 30 - dias;
+      if (dias >= 90) return { dias, restantes, titulo: 'Ausência prolongada', detalhe: '90 dias ou mais sem retirada/resposta', classe: 'border-rose-200 bg-rose-50 text-rose-900', icone: 'fa-triangle-exclamation' };
+      if (restantes <= 0) return { dias, restantes, titulo: 'Prazo de retirada vencido', detalhe: `Taxa de guarda: R$ 5,00/dia • ${dias} dias`, classe: 'border-orange-200 bg-orange-50 text-orange-900', icone: 'fa-clock' };
+      const marco = restantes <= 1 ? 'D-1' : restantes <= 3 ? 'D-3' : 'D-7';
+      return { dias, restantes, titulo: `Retirada ${marco}`, detalhe: `${restantes} dia(s) restante(s) • notificado em ${base.toLocaleDateString('pt-BR')}`, classe: 'border-amber-200 bg-amber-50 text-amber-900', icone: 'fa-calendar-days' };
+    }
+
+    function renderRetiradaAlerts() {
+      const list = document.getElementById('retirada-alert-list');
+      const count = document.getElementById('retirada-alert-count');
+      if (!list || !count) return;
+      const alerts = (db.ordens || []).map(os => ({ os, alerta: getRetiradaAlert(os) })).filter(item => item.alerta).sort((a, b) => b.alerta.dias - a.alerta.dias);
+      count.textContent = `${alerts.length} alerta${alerts.length === 1 ? '' : 's'}`;
+      if (!alerts.length) {
+        list.innerHTML = '<div class="md:col-span-2 xl:col-span-4 py-5 text-center text-xs text-slate-400"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i>Nenhum equipamento próximo do prazo de 30 dias.</div>';
+        return;
+      }
+      list.innerHTML = alerts.slice(0, 12).map(({ os, alerta }) => {
+        const cli = db.clientes.find(c => c.id === os.clienteId);
+        return `<button type="button" onclick="abrirFluxoTecnicoOs(${os.id})" class="text-left border rounded-xl p-3 ${alerta.classe} hover:shadow-sm transition"><div class="flex items-start gap-2"><i class="fa-solid ${alerta.icone} mt-0.5"></i><div class="min-w-0"><strong class="block text-xs truncate">${os.codigo} • ${os.equipamento || 'Equipamento'}</strong><span class="block text-[11px] mt-1 truncate">${cli?.nome || 'Cliente não identificado'}</span><span class="block text-[10px] mt-1 opacity-80">${alerta.titulo} • ${alerta.detalhe}</span></div></div></button>`;
+      }).join('');
+    }
+
     function marcarOsVisualizada(osId) {
       const os = db.ordens.find(item => item.id === osId);
       if (!os || os.tecnicoVisualizouAt) return;
@@ -3234,6 +3273,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       document.getElementById('kpi-concluidos').textContent = db.ordens.filter(o => isOsEncerrada(o) || o.situacao === 'Concluído').length;
       document.getElementById('kpi-pagas').textContent = db.ordens.filter(isOsPaga).length;
       document.getElementById('kpi-canceladas').textContent = db.ordens.filter(isOsCancelada).length;
+      renderRetiradaAlerts();
 
       const filtered = db.ordens.filter(o => {
         const encerrada = isOsEncerrada(o);
@@ -4017,6 +4057,10 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       if (novaSit === 'Esperando Autorização do Cliente' && statusAnterior !== 'Esperando Autorização do Cliente') {
         os.orcamentoGeradoAt = new Date().toLocaleString('pt-BR');
         showToast(`Orçamento da ${os.codigo} gerado. Escolha WhatsApp ou e-mail para avisar o cliente.`);
+      }
+      if (['Concluído', 'Recusado pelo Cliente'].includes(novaSit) && !os.dataNotificacaoRetirada) {
+        os.dataNotificacaoRetirada = new Date().toISOString();
+        os.dataNotificacaoRetiradaVia = 'registro interno';
       }
       if (['Em Andamento', 'Em Manutenção'].includes(novaSit) && os.orcamentoStatus === 'Aprovado pelo Cliente' && !os.inicioAposAutorizacaoIso) {
         os.inicioAposAutorizacaoIso = new Date().toISOString();
