@@ -898,7 +898,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div class="grid grid-cols-1 gap-6">
             <form id="estoque-form" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
               <div class="border-b border-slate-100 pb-3">
                 <span class="px-2.5 py-0.5 rounded bg-blue-50 text-[#084B9A] text-[10px] font-black uppercase">Cadastro 1 • Bancada &amp; Loja</span>
@@ -960,11 +960,67 @@
               </div>
             </form>
 
-            <form id="revenda-equip-form" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-extrabold text-[#052B5C] text-sm"><i class="fa-solid fa-microchip text-[#084B9A] mr-1.5"></i> Peças Compradas para a Loja (Clique na linha para ver os valores)</h3>
+                <p class="text-[11px] text-slate-500">Peças e componentes que geram valor de estoque para reparos e vendas.</p>
+              </div>
+              <span id="est-pecas-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-[#084B9A]">0 peças</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                    <th class="py-3 px-4">Peça / Insumo</th>
+                    <th class="py-3 px-4">Categoria / Origem</th>
+                    <th class="py-3 px-4">Qtd. Estoque</th>
+                    <th class="py-3 px-4">Custo Unid. / Total Estoque</th>
+                    <th class="py-3 px-4">Venda Unid. / Total</th>
+                    <th class="py-3 px-4 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="estoque-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-extrabold text-[#052B5C] text-sm"><i class="fa-solid fa-mobile-screen-button text-[#F37021] mr-1.5"></i> Equipamentos Comprados para Revenda (Clique na linha para ver os valores)</h3>
+                <p class="text-[11px] text-slate-500">Aparelhos comprados para revenda — clique no item para inspecionar todos os valores do estoque.</p>
+              </div>
+              <span id="est-revenda-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-orange-50 text-[#F37021]">0 aparelhos</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                    <th class="py-3 px-4">Equipamento / Série</th>
+                    <th class="py-3 px-4">Condição / Origem</th>
+                    <th class="py-3 px-4">Qtd. Estoque</th>
+                    <th class="py-3 px-4">Pago Unid. / Total Estoque</th>
+                    <th class="py-3 px-4">Revenda Unid. / Total</th>
+                    <th class="py-3 px-4 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="estoque-revenda-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: SEMINOVOS -->
+        <section id="view-seminovos" class="hidden space-y-6 animate-view">
+          <form id="revenda-equip-form" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
               <div class="border-b border-slate-100 pb-3">
-                <span class="px-2.5 py-0.5 rounded bg-orange-50 text-[#F37021] text-[10px] font-black uppercase">Cadastro 2 • Comércio &amp; Revenda</span>
-                <h3 class="text-base font-black text-[#052B5C] mt-1"><i class="fa-solid fa-mobile-screen-button text-[#F37021] mr-1.5"></i> Cadastrar Equipamentos para Revenda</h3>
-                <p class="text-xs text-slate-500">Registre celulares, notebooks, PCs ou consoles comprados para revenda e gere valor no estoque e em Vendas.</p>
+                <span class="px-2.5 py-0.5 rounded bg-orange-50 text-[#F37021] text-[10px] font-black uppercase">Entrada de Compra • Novos &amp; Seminovos</span>
+                <h3 class="text-base font-black text-[#052B5C] mt-1"><i class="fa-solid fa-mobile-screen-button text-[#F37021] mr-1.5"></i> Cadastrar Compra para Estoque e Venda</h3>
+                <p class="text-xs text-slate-500">Registre celulares, notebooks, PCs ou consoles comprados, com procedência, testes, valores e documentação.</p>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1023,65 +1079,11 @@
 
               <div class="flex justify-end">
                 <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#F37021] hover:bg-[#D95D14] text-white text-xs font-extrabold cursor-pointer">
-                  <i class="fa-solid fa-plus mr-1"></i> Salvar Equipamento para Revenda
+                  <i class="fa-solid fa-plus mr-1"></i> Salvar Compra e Liberar para Venda
                 </button>
               </div>
             </form>
-          </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="font-extrabold text-[#052B5C] text-sm"><i class="fa-solid fa-microchip text-[#084B9A] mr-1.5"></i> Peças Compradas para a Loja (Clique na linha para ver os valores)</h3>
-                <p class="text-[11px] text-slate-500">Peças e componentes que geram valor de estoque para reparos e vendas.</p>
-              </div>
-              <span id="est-pecas-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-[#084B9A]">0 peças</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                    <th class="py-3 px-4">Peça / Insumo</th>
-                    <th class="py-3 px-4">Categoria / Origem</th>
-                    <th class="py-3 px-4">Qtd. Estoque</th>
-                    <th class="py-3 px-4">Custo Unid. / Total Estoque</th>
-                    <th class="py-3 px-4">Venda Unid. / Total</th>
-                    <th class="py-3 px-4 text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody id="estoque-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="font-extrabold text-[#052B5C] text-sm"><i class="fa-solid fa-mobile-screen-button text-[#F37021] mr-1.5"></i> Equipamentos Comprados para Revenda (Clique na linha para ver os valores)</h3>
-                <p class="text-[11px] text-slate-500">Aparelhos comprados para revenda — clique no item para inspecionar todos os valores do estoque.</p>
-              </div>
-              <span id="est-revenda-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-orange-50 text-[#F37021]">0 aparelhos</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                    <th class="py-3 px-4">Equipamento / Série</th>
-                    <th class="py-3 px-4">Condição / Origem</th>
-                    <th class="py-3 px-4">Qtd. Estoque</th>
-                    <th class="py-3 px-4">Pago Unid. / Total Estoque</th>
-                    <th class="py-3 px-4">Revenda Unid. / Total</th>
-                    <th class="py-3 px-4 text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody id="estoque-revenda-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- VIEW 4: SEMINOVOS -->
-        <section id="view-seminovos" class="hidden space-y-6 animate-view">
           <form id="semi-form" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
             <div class="border-b border-slate-100 pb-3">
               <h3 class="text-base font-black text-[#052B5C]">Cadastrar Produto Novo ou Usado (Entrada para Estoque e Venda)</h3>
@@ -4967,8 +4969,9 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       this.reset();
       document.getElementById('rev-qtd').value = '1';
       calcRevendaCompraPreview();
+      renderSeminovos();
       renderEstoque();
-      showToast('Equipamento para revenda salvo no estoque e liberado em Vendas!');
+      showToast('Compra registrada em Novos & Seminovos e liberada para venda!');
     });
 
     function toggleSemiFields() {
