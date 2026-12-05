@@ -730,7 +730,15 @@
             </div>
 
             <div class="space-y-3">
-              ${buildCondicoesOsHtml()}
+              <div class="p-4 text-xs rounded-xl border border-amber-200 bg-amber-50 text-amber-950 space-y-2 leading-relaxed">
+                <div class="font-black uppercase tracking-wide flex items-center gap-2"><i class="fa-solid fa-file-signature text-[#F37021]"></i> Ciência e condições da Ordem de Serviço</div>
+                <ol class="list-decimal pl-4 space-y-1">
+                  <li><strong>Orçamento e desistência:</strong> este orçamento é válido por <strong>3 dias</strong>. A aprovação presencial, por assinatura, WhatsApp, mensagem ou Portal do Cliente autoriza o início imediato do serviço. Em caso de desistência após a aprovação, poderão ser cobradas as horas técnicas trabalhadas e as peças adquiridas ou encomendadas para o reparo.</li>
+                  <li><strong>Orçamento não aprovado:</strong> será cobrada a taxa de análise técnica/diagnóstico de <strong>R$ 70,00</strong>.</li>
+                  <li><strong>Retirada e armazenamento:</strong> após a notificação de conclusão do serviço ou recusa do orçamento, o cliente terá <strong>30 dias</strong> para retirar o equipamento sem custos adicionais. Após esse prazo, será cobrada taxa de guarda e armazenamento de <strong>R$ 5,00 por dia de atraso</strong>.</li>
+                  <li><strong>Abandono do equipamento:</strong> decorridos <strong>90 dias</strong> da notificação, sem retirada ou resposta aos contatos da loja, o bem poderá ser considerado abandonado nos termos do Art. 1.275 do Código Civil, autorizando a assistência técnica a dar a destinação cabível — descarte ecológico, desmontagem ou venda — para cobertura dos custos de guarda e serviços prestados.</li>
+                </ol>
+              </div>
               <label class="flex items-start gap-2.5 p-3 rounded-xl border border-[#084B9A]/30 bg-blue-50/60 text-xs text-[#052B5C] cursor-pointer">
                 <input type="checkbox" id="os-ciencia-condicoes" required class="mt-0.5 h-4 w-4 accent-[#084B9A]" />
                 <span><strong>Cliente ciente:</strong> confirme que as condições acima foram apresentadas ao cliente e que ele recebeu ciência sobre validade do orçamento, taxa de diagnóstico, prazo de retirada, armazenamento e abandono do equipamento.</span>
