@@ -1,0 +1,39 @@
+name: Publicar WB Networks no Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: true
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: 422ce989b90d3ba7d4c1b6df1fa57322
+  CLOUDFLARE_PAGES_PROJECT: wb-networks
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Criar projeto Pages se necessário
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create ${{ env.CLOUDFLARE_PAGES_PROJECT }} --production-branch main
+        continue-on-error: true
+
+      - name: Publicar site
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy . --project-name=${{ env.CLOUDFLARE_PAGES_PROJECT }} --branch=main
