@@ -1628,6 +1628,13 @@
             <div class="flex flex-wrap items-start justify-between gap-3"><div><span class="text-[10px] font-black uppercase tracking-wider text-[#F37021]">Proteção operacional</span><h3 class="text-lg font-black text-[#052B5C] mt-1">Central de Segurança, Backup &amp; Auditoria</h3><p class="text-xs text-slate-500 mt-1">Exporte uma cópia completa dos dados antes de alterações importantes e acompanhe as mudanças.</p></div><div class="flex flex-wrap gap-2"><button type="button" onclick="exportarBackupWB()" class="px-3 py-2 rounded-xl bg-[#084B9A] text-white text-xs font-bold"><i class="fa-solid fa-download mr-1"></i> Exportar backup</button><label class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"><i class="fa-solid fa-upload mr-1"></i> Restaurar backup<input type="file" accept="application/json,.json" onchange="restaurarBackupWB(event)" class="hidden" /></label></div></div>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5"><div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><span class="text-[10px] font-bold uppercase text-blue-700">Registros auditados</span><strong id="seg-auditoria-count" class="block text-2xl font-black text-[#052B5C]">0</strong></div><div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><span class="text-[10px] font-bold uppercase text-amber-800">Movimentações estoque</span><strong id="seg-mov-count" class="block text-2xl font-black text-amber-900">0</strong></div><div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><span class="text-[10px] font-bold uppercase text-emerald-700">OS com histórico</span><strong id="seg-os-count" class="block text-2xl font-black text-emerald-800">0</strong></div><div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="text-[10px] font-bold uppercase text-slate-600">Último backup</span><strong id="seg-backup-date" class="block text-xs font-black text-slate-800 mt-2">Ainda não exportado</strong></div></div>
           </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div><h3 class="font-black text-[#052B5C] text-sm"><i class="fa-solid fa-clock-rotate-left text-[#F37021] mr-1.5"></i> Histórico de versões automáticas</h3><p class="text-[11px] text-slate-500 mt-1">O Supabase guarda as últimas 30 versões do estado compartilhado. Baixe uma versão ou restaure-a com confirmação.</p></div>
+              <button type="button" onclick="carregarBackupsRemotos()" class="px-3 py-2 rounded-xl bg-blue-50 text-[#084B9A] text-xs font-bold"><i class="fa-solid fa-rotate mr-1"></i> Atualizar histórico</button>
+            </div>
+            <div id="seg-backups-remotos" class="p-4"></div>
+          </div>
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden"><div class="p-4 border-b border-slate-100 flex justify-between items-center"><h3 class="font-black text-[#052B5C] text-sm">Últimas alterações do sistema</h3><button type="button" onclick="limparAuditoriaWB()" class="text-[11px] font-bold text-rose-600">Limpar histórico</button></div><div id="seg-auditoria-lista" class="p-4 space-y-2"></div></div>
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden"><div class="p-4 border-b border-slate-100"><h3 class="font-black text-[#052B5C] text-sm">Últimas movimentações de estoque</h3></div><div id="seg-mov-lista" class="p-4 space-y-2"></div></div>
         </section>
@@ -2084,6 +2091,8 @@
     const TECH_NOTIFICATION_KEY = 'wb_networks_tech_notifications_v1';
     let technicianStatusSnapshot = null;
     let technicianNotifications = [];
+    let remoteBackupsCache = [];
+    let remoteBackupsLoading = false;
 
     function registrarAuditoria(acao, entidade = '', entidadeId = '', detalhes = '') {
       const registro = { id: Date.now() + Math.random(), data: new Date().toLocaleString('pt-BR'), usuario: currentUser?.nome || 'Sistema', acao, entidade, entidadeId, detalhes };
@@ -2107,6 +2116,61 @@
       const ultimo = localStorage.getItem('wb_networks_last_backup'); set('seg-backup-date', ultimo ? new Date(ultimo).toLocaleString('pt-BR') : 'Ainda não exportado');
       const al = document.getElementById('seg-auditoria-lista'); if (al) al.innerHTML = aud.length ? aud.slice(0, 12).map(a => `<div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs"><strong class="text-[#052B5C]">${a.acao}</strong> <span class="text-slate-500">${a.entidade || ''} ${a.entidadeId || ''}</span><span class="block text-[10px] text-slate-500">${a.data} • ${a.usuario}${a.detalhes ? ` • ${a.detalhes}` : ''}</span></div>`).join('') : '<p class="text-xs text-slate-400">Nenhuma alteração registrada ainda.</p>';
       const ml = document.getElementById('seg-mov-lista'); if (ml) ml.innerHTML = mov.length ? mov.slice(0, 12).map(m => `<div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs"><strong class="${m.tipo === 'SAÍDA' ? 'text-rose-700' : 'text-emerald-700'}">${m.tipo} ${m.quantidade} un</strong> — ${m.item}<span class="block text-[10px] text-slate-500">${m.data} • ${m.motivo}${m.osId ? ` • OS ${m.osId}` : ''}</span></div>`).join('') : '<p class="text-xs text-slate-400">Nenhuma movimentação registrada ainda.</p>';
+      carregarBackupsRemotos();
+    }
+
+    function escaparBackupHtml(valor) {
+      return String(valor ?? '').replace(/[&<>'"]/g, caractere => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[caractere]));
+    }
+
+    async function carregarBackupsRemotos() {
+      const box = document.getElementById('seg-backups-remotos');
+      if (!box) return;
+      if (!supabaseSession || !remoteStateReady) {
+        remoteBackupsCache = [];
+        box.innerHTML = '<div class="p-4 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-800"><i class="fa-solid fa-lock mr-1"></i> Entre com uma conta online da equipe para consultar os backups compartilhados.</div>';
+        return;
+      }
+      if (remoteBackupsLoading) return;
+      remoteBackupsLoading = true;
+      box.innerHTML = '<div class="p-4 text-xs text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Carregando versões do Supabase...</div>';
+      const { data, error } = await supabaseClient.from('app_state_backups').select('id, app_state_id, payload, source, changed_by, created_at').order('created_at', { ascending: false }).limit(30);
+      remoteBackupsLoading = false;
+      if (error) {
+        remoteBackupsCache = [];
+        box.innerHTML = `<div class="p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Não foi possível carregar o histórico remoto: ${escaparBackupHtml(error.message)}</div>`;
+        return;
+      }
+      remoteBackupsCache = Array.isArray(data) ? data : [];
+      if (!remoteBackupsCache.length) {
+        box.innerHTML = '<div class="p-4 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-500">Nenhuma versão automática foi registrada ainda.</div>';
+        return;
+      }
+      box.innerHTML = `<div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead><tr class="border-b border-slate-200 text-[10px] uppercase tracking-wide text-slate-500"><th class="px-3 py-2">Versão</th><th class="px-3 py-2">Data</th><th class="px-3 py-2">Origem</th><th class="px-3 py-2 text-right">Ações</th></tr></thead><tbody>${remoteBackupsCache.map((backup, index) => `<tr class="border-b border-slate-100 last:border-0"><td class="px-3 py-3 font-black text-[#052B5C]">#${escaparBackupHtml(backup.id)}${index === 0 ? ' <span class="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] text-emerald-700">mais recente</span>' : ''}</td><td class="px-3 py-3 text-slate-600">${escaparBackupHtml(new Date(backup.created_at).toLocaleString('pt-BR'))}</td><td class="px-3 py-3"><span class="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-[#084B9A]">${escaparBackupHtml(backup.source === 'initial_snapshot' ? 'Snapshot inicial' : 'Automático')}</span></td><td class="px-3 py-3 text-right"><div class="flex justify-end gap-2"><button type="button" onclick="baixarBackupRemoto(${Number(backup.id)})" class="rounded-lg bg-blue-50 px-2.5 py-1.5 font-bold text-[#084B9A]" title="Baixar esta versão"><i class="fa-solid fa-download"></i><span class="hidden sm:inline ml-1">Baixar</span></button><button type="button" onclick="restaurarBackupRemoto(${Number(backup.id)})" class="rounded-lg bg-amber-50 px-2.5 py-1.5 font-bold text-amber-700" title="Restaurar esta versão"><i class="fa-solid fa-clock-rotate-left"></i><span class="hidden sm:inline ml-1">Restaurar</span></button></div></td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    function baixarBackupRemoto(backupId) {
+      const backup = remoteBackupsCache.find(item => Number(item.id) === Number(backupId));
+      if (!backup?.payload) { showToast('Versão de backup não encontrada.', 'error'); return; }
+      const pacote = { sistema: 'WB Networks — Backup Supabase', versao: 'remote-v1', backupId: backup.id, criadoEm: backup.created_at, origem: backup.source, dados: backup.payload };
+      const blob = new Blob([JSON.stringify(pacote, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `wb-networks-backup-versao-${backup.id}.json`; a.click(); URL.revokeObjectURL(url);
+      showToast(`Versão #${backup.id} baixada com sucesso.`, 'success');
+    }
+
+    async function restaurarBackupRemoto(backupId) {
+      const backup = remoteBackupsCache.find(item => Number(item.id) === Number(backupId));
+      if (!backup || !supabaseSession) { showToast('Faça login online para restaurar uma versão.', 'error'); return; }
+      if (!window.confirm(`Restaurar a versão #${backup.id}, criada em ${new Date(backup.created_at).toLocaleString('pt-BR')}? A versão atual será preservada automaticamente antes da restauração.`)) return;
+      const { error } = await supabaseClient.rpc('restore_app_state_backup', { p_backup_id: Number(backup.id) });
+      if (error) { showToast(`Não foi possível restaurar: ${error.message}`, 'error'); return; }
+      const { data: state, error: stateError } = await supabaseClient.from('app_state').select('payload').eq('id', 'wb-networks-main').maybeSingle();
+      if (stateError || !state?.payload) { showToast('Backup restaurado no servidor, mas não foi possível atualizar esta tela.', 'error'); return; }
+      db = { ...db, ...state.payload }; normalizeDatabaseShape(); memoryFallback = JSON.parse(JSON.stringify(db));
+      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+      await syncPortalSnapshots();
+      renderDatabaseView(); renderDashboard(); renderTechnicianKpis(); renderTechnicianNotifications(); renderCentralSeguranca();
+      showToast(`Versão #${backup.id} restaurada com sucesso.`, 'success');
     }
 
     function exportarBackupWB() {
