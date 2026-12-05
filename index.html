@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WB Networks | Sistema de Gestão, Assistência Técnica &amp; Vendas</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -165,10 +166,10 @@
 
           <form id="login-form" class="space-y-4">
             <div>
-              <label for="login-user" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Nome de Usuário</label>
+              <label for="login-user" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">E-mail da equipe ou usuário demo</label>
               <div class="relative">
                 <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                <input type="text" id="login-user" required autocomplete="username" placeholder="Digite seu usuário"
+                <input type="text" id="login-user" required autocomplete="username" placeholder="e-mail@wbnetworks.com.br ou admin"
                   class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#084B9A] outline-none" />
               </div>
             </div>
@@ -188,6 +189,9 @@
               class="w-full py-3.5 rounded-xl bg-[#F37021] hover:bg-[#D95D14] text-white font-extrabold text-sm shadow-md shadow-orange-500/20 transition cursor-pointer flex items-center justify-center gap-2">
               <i class="fa-solid fa-right-to-bracket"></i>
               <span>Entrar no Sistema</span>
+            </button>
+            <button type="button" onclick="registrarAcessoSupabase()" class="w-full py-2.5 rounded-xl border border-[#084B9A] text-[#084B9A] hover:bg-blue-50 font-extrabold text-xs transition cursor-pointer">
+              <i class="fa-solid fa-user-plus mr-1"></i> Criar acesso online da equipe
             </button>
           </form>
         </div>
@@ -1828,6 +1832,9 @@
   </div>
 
   <script>
+    const SUPABASE_URL = 'https://cpzdsaqdvqrpwopkjtnz.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_AmNxRBTT9qiGOaXLfUI7Tw_a7yep51k';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     const STORAGE_KEY = 'wb_networks_erp_db_v6';
     const APP_YEAR = new Date().getFullYear();
     const EMPRESA_CONFIG = {
@@ -1841,6 +1848,10 @@
       logoDestaque: '#F37021'
     };
     let memoryFallback = null;
+    let supabaseSession = null;
+    let remoteStateReady = false;
+    let remoteSyncTimer = null;
+    let remoteRealtimeChannel = null;
 
     const DEFAULT_DB = {
       funcionarios: [
@@ -1954,11 +1965,106 @@
       return clone;
     }
 
+    function normalizeDatabaseShape() {
+      db = db && typeof db === 'object' ? db : JSON.parse(JSON.stringify(DEFAULT_DB));
+      Object.keys(DEFAULT_DB).forEach(key => { if (!Array.isArray(db[key])) db[key] = []; });
+      db.auditoria = Array.isArray(db.auditoria) ? db.auditoria : [];
+      db.movimentacoesEstoque = Array.isArray(db.movimentacoesEstoque) ? db.movimentacoesEstoque : [];
+      db.ordens = (db.ordens || []).map(os => ({ ...os, historico: Array.isArray(os.historico) ? os.historico : [] }));
+    }
+
+    function buildPortalSnapshot(os) {
+      const cliente = (db.clientes || []).find(c => String(c.id) === String(os.clienteId));
+      return {
+        ordem: os,
+        cliente: cliente || null,
+        funcionario: (db.funcionarios || []).find(f => String(f.id) === String(os.responsavelId)) || null
+      };
+    }
+
+    async function syncPortalSnapshots() {
+      if (!supabaseSession || !remoteStateReady) return;
+      const snapshots = (db.ordens || []).map(os => {
+        const cliente = (db.clientes || []).find(c => String(c.id) === String(os.clienteId));
+        const documents = [cliente?.cpf, cliente?.cpf_cnpj, cliente?.whatsapp].filter(Boolean);
+        return { code: os.codigo, document_value: documents[0] || '', document_values: documents, payload: buildPortalSnapshot(os), updated_by: supabaseSession.user.id, updated_at: new Date().toISOString() };
+      }).filter(item => item.code && item.document_values.length);
+      if (snapshots.length) {
+        const { error } = await supabaseClient.from('client_portal_snapshots').upsert(snapshots, { onConflict: 'code' });
+        if (error) console.warn('Não foi possível sincronizar o Portal do Cliente:', error.message);
+      }
+    }
+
+    async function syncDatabaseToSupabase() {
+      if (!supabaseSession || !remoteStateReady) return;
+      const { error } = await supabaseClient.from('app_state').upsert({
+        id: 'wb-networks-main',
+        payload: JSON.parse(JSON.stringify(db)),
+        updated_by: supabaseSession.user.id,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'id' });
+      if (error) { console.warn('Sincronização Supabase falhou:', error.message); return; }
+      await syncPortalSnapshots();
+    }
+
+    function scheduleRemoteSync() {
+      if (!supabaseSession || !remoteStateReady) return;
+      window.clearTimeout(remoteSyncTimer);
+      remoteSyncTimer = window.setTimeout(() => syncDatabaseToSupabase(), 350);
+    }
+
+    function subscribeToRemoteState() {
+      if (remoteRealtimeChannel || !supabaseSession) return;
+      remoteRealtimeChannel = supabaseClient.channel('wb-networks-shared-state')
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'app_state', filter: 'id=eq.wb-networks-main' }, payload => {
+          if (!payload.new?.payload || payload.new.updated_by === supabaseSession.user.id) return;
+          db = { ...db, ...payload.new.payload };
+          normalizeDatabaseShape();
+          memoryFallback = JSON.parse(JSON.stringify(db));
+          renderDatabaseView();
+          renderDashboard();
+          renderTechnicianKpis();
+          renderTechnicianNotifications();
+          showToast('Dados atualizados por outro usuário da equipe.', 'success');
+        })
+        .subscribe();
+    }
+
+    async function hydrateDatabaseFromSupabase() {
+      try {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        supabaseSession = session;
+        if (!session) return false;
+        const { data, error } = await supabaseClient.from('app_state').select('payload,updated_at').eq('id', 'wb-networks-main').maybeSingle();
+        if (error) throw error;
+        if (data?.payload && typeof data.payload === 'object') db = { ...db, ...data.payload };
+        normalizeDatabaseShape();
+        remoteStateReady = true;
+        memoryFallback = JSON.parse(JSON.stringify(db));
+        subscribeToRemoteState();
+        await syncDatabaseToSupabase();
+        return true;
+      } catch (error) {
+        console.warn('Supabase indisponível; mantendo modo local:', error.message);
+        remoteStateReady = false;
+        return false;
+      }
+    }
+
+    function applyRemoteUserProfile(user) {
+      const meta = user?.user_metadata || {};
+      const profile = { id: user.id, nome: meta.full_name || user.email || 'Usuário Supabase', funcao: meta.role || 'Equipe', usuario: user.email || '', foto: meta.avatar_url || '' };
+      const existing = (db.funcionarios || []).find(f => String(f.id) === String(user.id));
+      if (!existing) db.funcionarios = [...(db.funcionarios || []), profile];
+      return existing || profile;
+    }
+
     function saveDatabase() {
       memoryFallback = JSON.parse(JSON.stringify(db));
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
       } catch (e) {}
+      scheduleRemoteSync();
       detectTechnicianStatusChanges();
       renderDatabaseView();
       if (document.getElementById('view-seguranca') && !document.getElementById('view-seguranca').classList.contains('hidden')) renderCentralSeguranca();
@@ -2626,11 +2732,48 @@
       showToast(`Bem-vindo(a), ${user.nome}!`);
     }
 
-    document.getElementById('login-form').addEventListener('submit', function(e) {
+    async function registrarAcessoSupabase() {
+      const email = document.getElementById('login-user').value.trim().toLowerCase();
+      const password = document.getElementById('login-pass').value.trim();
+      const errBox = document.getElementById('login-error');
+      if (!email.includes('@') || password.length < 6) {
+        errBox.textContent = 'Informe um e-mail válido e uma senha com pelo menos 6 caracteres.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      const { error } = await supabaseClient.auth.signUp({ email, password, options: { data: { full_name: email.split('@')[0], role: 'technician' } } });
+      if (error) {
+        errBox.textContent = 'Não foi possível criar o acesso. Confira o e-mail e tente novamente.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      errBox.classList.add('hidden');
+      showToast('Acesso criado. Verifique o e-mail para confirmar a conta e depois entre no sistema.', 'success');
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async function(e) {
       e.preventDefault();
       const username = document.getElementById('login-user').value.trim().toLowerCase();
       const password = document.getElementById('login-pass').value.trim();
       const errBox = document.getElementById('login-error');
+
+      if (username.includes('@')) {
+        errBox.classList.add('hidden');
+        try {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email: username, password });
+          if (error) throw error;
+          supabaseSession = data.session;
+          await hydrateDatabaseFromSupabase();
+          const remoteProfile = applyRemoteUserProfile(data.user);
+          saveDatabase();
+          enterAuthenticatedSession(remoteProfile);
+          showToast('Sessão multiusuário conectada ao Supabase.', 'success');
+        } catch (error) {
+          errBox.textContent = 'Não foi possível entrar com este e-mail. Confira a conta do Supabase e a senha.';
+          errBox.classList.remove('hidden');
+        }
+        return;
+      }
 
       const found = db.funcionarios.find(
         f => String(f.usuario || '').trim().toLowerCase() === username && String(f.senha || '').trim() === password
@@ -2646,27 +2789,44 @@
       enterAuthenticatedSession(found);
     });
 
-    function logout() {
+    async function logout() {
+      if (supabaseSession) await supabaseClient.auth.signOut();
+      supabaseSession = null;
+      remoteStateReady = false;
       currentUser = null;
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
       document.getElementById('login-pass').value = '';
     }
 
-    document.getElementById('client-lookup-form').addEventListener('submit', function(e) {
+    document.getElementById('client-lookup-form').addEventListener('submit', async function(e) {
       e.preventDefault();
       const codeInput = document.getElementById('client-os-code').value.trim().toUpperCase();
       const docInput = document.getElementById('client-doc-phone').value.replace(/\D/g, '');
       const errBox = document.getElementById('client-lookup-error');
 
-      const ordem = db.ordens.find(o => o.codigo.toUpperCase() === codeInput);
+      let ordem = db.ordens.find(o => o.codigo.toUpperCase() === codeInput);
+      let cli = ordem ? db.clientes.find(c => c.id === ordem.clienteId) : null;
+      try {
+        const { data: snapshot, error } = await supabaseClient.rpc('lookup_client_os', { p_code: codeInput, p_document: docInput });
+        if (error) throw error;
+        if (snapshot?.ordem) {
+          ordem = snapshot.ordem;
+          cli = snapshot.cliente || null;
+          if (!db.ordens.some(o => String(o.id) === String(ordem.id))) db.ordens.push(ordem);
+          if (cli && !db.clientes.some(c => String(c.id) === String(cli.id))) db.clientes.push(cli);
+          if (snapshot.funcionario && !db.funcionarios.some(f => String(f.id) === String(snapshot.funcionario.id))) db.funcionarios.push(snapshot.funcionario);
+          window.__wbPortalDocument = docInput;
+        }
+      } catch (error) {
+        console.warn('Portal remoto indisponível; consultando dados locais:', error.message);
+      }
       if (!ordem) {
         errBox.textContent = 'Ordem de Serviço não encontrada. Confira o número da OS.';
         errBox.classList.remove('hidden');
         return;
       }
 
-      const cli = db.clientes.find(c => c.id === ordem.clienteId);
       const cliCpf = cli ? String(cli.cpf || '').replace(/\D/g, '') : '';
       const cliZap = cli ? String(cli.whatsapp || '').replace(/\D/g, '') : '';
 
@@ -2764,7 +2924,7 @@
       `;
     }
 
-    function autorizarOrdemPeloPortal(osId) {
+    async function autorizarOrdemPeloPortal(osId) {
       const os = db.ordens.find(o => o.id === osId);
       if (!os || isOsEncerrada(os)) return;
       os.situacao = 'Autorizado pelo Cliente';
@@ -2773,13 +2933,18 @@
       os.autorizadoEmIso = new Date().toISOString();
       os.autorizadoViaPortal = true;
       registrarAuditoria('Orçamento autorizado pelo cliente', 'OS', os.id, 'Autorização realizada no Portal do Cliente');
+      if (window.__wbPortalDocument) {
+        const { data, error } = await supabaseClient.rpc('update_client_os_authorization', { p_code: os.codigo, p_document: window.__wbPortalDocument, p_approved: true });
+        if (error) console.warn('Autorização remota não sincronizada:', error.message);
+        else if (data?.ordem) Object.assign(os, data.ordem);
+      }
       saveDatabase();
       const cli = db.clientes.find(c => c.id === os.clienteId);
       renderClientPortal(os, cli);
       showToast(`OS ${os.codigo} autorizada. A manutenção foi liberada.`);
     }
 
-    function recusarOrdemPeloPortal(osId) {
+    async function recusarOrdemPeloPortal(osId) {
       const os = db.ordens.find(o => o.id === osId);
       if (!os || isOsEncerrada(os)) return;
       if (!window.confirm('Deseja realmente recusar este orçamento? A ordem será encerrada para a equipe técnica.')) return;
@@ -2787,6 +2952,10 @@
       os.orcamentoStatus = 'Reprovado pelo Cliente';
       os.encerrada = true;
       os.dataEncerramento = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+      if (window.__wbPortalDocument) {
+        const { error } = await supabaseClient.rpc('update_client_os_authorization', { p_code: os.codigo, p_document: window.__wbPortalDocument, p_approved: false });
+        if (error) console.warn('Recusa remota não sincronizada:', error.message);
+      }
       saveDatabase();
       const cli = db.clientes.find(c => c.id === os.clienteId);
       renderClientPortal(os, cli);
@@ -5541,11 +5710,18 @@ CREATE TABLE compras_seminovos (
       showToast('Banco de dados restaurado para o padrão!');
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       loadTechnicianNotifications();
       detectTechnicianStatusChanges();
       updateEquipamentoMarcas();
       renderDatabaseView();
+      const online = await hydrateDatabaseFromSupabase();
+      if (online && supabaseSession) {
+        const profile = applyRemoteUserProfile(supabaseSession.user);
+        saveDatabase();
+        enterAuthenticatedSession(profile);
+        showToast('Sessão Supabase restaurada com persistência multiusuário.', 'success');
+      }
       setInterval(() => {
         detectTechnicianStatusChanges();
         verificarPrazosOs();
