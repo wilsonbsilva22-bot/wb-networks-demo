@@ -78,7 +78,7 @@
   <div id="app-boot-screen" aria-live="polite"><div class="boot-card"><span class="boot-spinner"></span><span>Restaurando sua sessão...</span></div></div>
   <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
   <div id="authorization-alert-float" class="hidden fixed top-20 right-4 z-[10000] w-[min(92vw,380px)] rounded-2xl border-2 border-emerald-300 bg-white shadow-2xl overflow-hidden">
-    <div class="p-4 flex items-start gap-3"><div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-bell fa-shake"></i></div><div class="min-w-0"><strong class="block text-sm text-emerald-900">Nova autorização recebida</strong><p id="authorization-alert-text" class="text-xs text-slate-600 mt-1"></p><button type="button" onclick="abrirAreaPeloAlerta()" class="mt-2 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold">Abrir Área do Técnico</button><button type="button" onclick="fecharAlertaAutorizacao()" class="ml-2 text-[11px] font-bold text-slate-500">Fechar</button></div></div>
+    <div class="p-4 flex items-start gap-3"><div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-bell fa-shake"></i></div><div class="min-w-0"><strong id="authorization-alert-title" class="block text-sm text-emerald-900">Nova resposta recebida</strong><p id="authorization-alert-text" class="text-xs text-slate-600 mt-1"></p><button type="button" onclick="abrirAreaPeloAlerta()" class="mt-2 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold">Abrir Área do Técnico</button><button type="button" onclick="fecharAlertaAutorizacao()" class="ml-2 text-[11px] font-bold text-slate-500">Fechar</button></div></div>
   </div>
   <div id="print-area" class="hidden"></div>
 
@@ -2126,11 +2126,18 @@
           db = { ...db, ...payload.new.payload };
           normalizeDatabaseShape();
           memoryFallback = JSON.parse(JSON.stringify(db));
+          detectTechnicianStatusChanges();
           renderDatabaseView();
           renderDashboard();
           renderTechnicianKpis();
           renderTechnicianNotifications();
           showToast('Dados atualizados por outro usuário da equipe.', 'success');
+        })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'client_portal_snapshots' }, payload => {
+          const snapshot = payload.new?.payload;
+          const remoteOs = snapshot?.ordem;
+          if (!remoteOs || payload.new?.updated_by === supabaseSession.user.id) return;
+          processarDecisaoPortalRemota(remoteOs, snapshot.cliente || null);
         })
         .subscribe();
     }
@@ -2192,6 +2199,7 @@
     let technicianNotifications = [];
     let remoteBackupsCache = [];
     let remoteBackupsLoading = false;
+    let remotePortalCheckRunning = false;
 
     function registrarAuditoria(acao, entidade = '', entidadeId = '', detalhes = '') {
       const registro = { id: Date.now() + Math.random(), data: new Date().toLocaleString('pt-BR'), usuario: currentUser?.nome || 'Sistema', acao, entidade, entidadeId, detalhes };
@@ -2333,13 +2341,56 @@
       }).join('');
     }
 
-    function emitirAlertaAutorizacao(os) {
+    function emitirAlertaDecisaoPortal(os, aprovado) {
       const cli = db.clientes.find(c => c.id === os.clienteId);
       const box = document.getElementById('authorization-alert-float');
+      const titulo = document.getElementById('authorization-alert-title');
       const texto = document.getElementById('authorization-alert-text');
-      if (texto) texto.textContent = `${os.codigo} — ${cli?.nome || 'Cliente'} autorizou o orçamento pelo ${os.autorizadoViaPortal ? 'Portal do Cliente' : 'sistema'}.`;
+      if (titulo) titulo.textContent = aprovado ? 'Nova autorização recebida' : 'Nova recusa recebida';
+      if (texto) texto.textContent = `${os.codigo} — ${cli?.nome || 'Cliente'} ${aprovado ? 'autorizou' : 'recusou'} o orçamento pelo Portal do Cliente.`;
       if (box) { box.classList.remove('hidden'); window.clearTimeout(window.__wbAuthAlertTimer); window.__wbAuthAlertTimer = window.setTimeout(() => box.classList.add('hidden'), 12000); }
-      try { const AudioCtx = window.AudioContext || window.webkitAudioContext; if (AudioCtx) { const ctx = new AudioCtx(); const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime); osc.frequency.setValueAtTime(1175, ctx.currentTime + 0.12); gain.gain.setValueAtTime(0.0001, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.02); gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.38); osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.4); } } catch (err) { /* áudio pode ser bloqueado pelo navegador */ }
+      try { const AudioCtx = window.AudioContext || window.webkitAudioContext; if (AudioCtx) { const ctx = new AudioCtx(); const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(aprovado ? 880 : 440, ctx.currentTime); osc.frequency.setValueAtTime(aprovado ? 1175 : 330, ctx.currentTime + 0.12); gain.gain.setValueAtTime(0.0001, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.02); gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.38); osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.4); } } catch (err) { /* áudio pode ser bloqueado pelo navegador */ }
+    }
+
+    function emitirAlertaAutorizacao(os) {
+      emitirAlertaDecisaoPortal(os, true);
+    }
+
+    function processarDecisaoPortalRemota(remoteOs, remoteCliente = null) {
+      const aprovado = remoteOs.orcamentoStatus === 'Aprovado pelo Cliente' || remoteOs.situacao === 'Autorizado pelo Cliente';
+      const recusado = remoteOs.orcamentoStatus === 'Reprovado pelo Cliente' || remoteOs.situacao === 'Recusado pelo Cliente';
+      if (!aprovado && !recusado) return;
+      const localOs = db.ordens.find(item => String(item.id) === String(remoteOs.id));
+      const estadoAnterior = localOs ? `${localOs.situacao}|${localOs.orcamentoStatus}` : '';
+      const novoEstado = `${remoteOs.situacao}|${remoteOs.orcamentoStatus}`;
+      if (localOs && estadoAnterior === novoEstado) return;
+      if (localOs) Object.assign(localOs, remoteOs);
+      else db.ordens.push(remoteOs);
+      if (remoteCliente && !db.clientes.some(c => String(c.id) === String(remoteCliente.id))) db.clientes.push(remoteCliente);
+      const os = db.ordens.find(item => String(item.id) === String(remoteOs.id));
+      const alerta = registrarAlertaPortal(os, aprovado ? 'aprovado' : 'recusado');
+      saveDatabase();
+      renderDashboard();
+      renderAreaTecnico();
+      renderTechnicianKpis();
+      renderTechnicianNotifications();
+      emitirAlertaDecisaoPortal(os, aprovado);
+      showToast(`Resposta recebida em tempo real: cliente ${aprovado ? 'autorizou' : 'recusou'} a ${os.codigo}.`, aprovado ? 'success' : 'error');
+    }
+
+    async function verificarDecisoesPortalRemotas() {
+      if (!supabaseSession || !remoteStateReady || remotePortalCheckRunning) return;
+      const codigos = (db.ordens || []).filter(os => os.situacao === 'Esperando Autorização do Cliente').map(os => os.codigo).filter(Boolean);
+      if (!codigos.length) return;
+      remotePortalCheckRunning = true;
+      try {
+        const { data, error } = await supabaseClient.from('client_portal_snapshots').select('code,payload,updated_by').in('code', codigos).limit(100);
+        if (!error) (data || []).forEach(item => processarDecisaoPortalRemota(item.payload?.ordem, item.payload?.cliente));
+      } catch (error) {
+        console.warn('Verificação de respostas do Portal indisponível:', error.message);
+      } finally {
+        remotePortalCheckRunning = false;
+      }
     }
 
     function abrirAreaPeloAlerta() { fecharAlertaAutorizacao(); navigate('area-tecnico'); }
@@ -2371,6 +2422,7 @@
           const cli = db.clientes.find(c => c.id === os.clienteId);
           technicianNotifications.unshift({ id: `${id}-refused-${Date.now()}`, type: 'refused', codigo: os.codigo, cliente: cli ? cli.nome : 'Cliente não identificado', hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) });
           showToast(`Cliente recusou o orçamento da ${os.codigo}.`, 'error');
+          emitirAlertaDecisaoPortal(os, false);
           changed = true;
         }
       });
@@ -6210,6 +6262,7 @@ CREATE TABLE compras_seminovos (
       abrirPortalPorLink();
       setInterval(() => {
         detectTechnicianStatusChanges();
+        verificarDecisoesPortalRemotas();
         verificarPrazosOs();
         renderTechnicianKpis();
         renderTechnicianPerformance();
