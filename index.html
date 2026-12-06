@@ -2551,6 +2551,18 @@
       return `${base}?portal=1&os=${encodeURIComponent(os.codigo)}&doc=${encodeURIComponent(documento)}`;
     }
 
+    const WHATSAPP_WINDOW_NAME = 'wb-networks-whatsapp-web';
+    function abrirWhatsAppWeb(telefone, mensagem) {
+      const digits = String(telefone || '').replace(/\D/g, '');
+      if (!digits) { showToast('Número de WhatsApp não informado.', 'error'); return null; }
+      const phone = digits.startsWith('55') ? digits : `55${digits}`;
+      const url = `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(mensagem)}`;
+      const janela = window.open(url, WHATSAPP_WINDOW_NAME);
+      if (janela) { try { janela.focus(); } catch (e) {} }
+      else showToast('O navegador bloqueou a abertura do WhatsApp. Permita pop-ups para este site.', 'error');
+      return janela;
+    }
+
     function abrirPortalPorLink() {
       const params = new URLSearchParams(window.location.search);
       if (params.get('portal') !== '1') return;
@@ -2572,8 +2584,8 @@
       if (!os || !cli || !String(cli.whatsapp || '').replace(/\D/g, '')) { showToast('Cliente sem WhatsApp cadastrado para envio.', 'error'); return; }
       os.orcamentoAlertas = { ...(os.orcamentoAlertas || {}), whatsapp: new Date().toLocaleString('pt-BR') };
       saveDatabase();
-      window.open(`https://wa.me/${String(cli.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(getBudgetAlertMessage(os, cli))}`, '_blank', 'noopener');
-      showToast(`WhatsApp preparado para ${cli.nome}.`);
+      abrirWhatsAppWeb(cli.whatsapp, getBudgetAlertMessage(os, cli));
+      showToast(`WhatsApp Web preparado para ${cli.nome}. A aba existente foi reutilizada; clique em Enviar.`);
     }
 
     function registrarAlertaPortal(os, decisao) {
@@ -2595,8 +2607,7 @@
       const texto = alerta.decisao === 'aprovado'
         ? `Olá, equipe WB Networks. O cliente ${alerta.cliente} autorizou o orçamento da ${alerta.codigo} pelo Portal do Cliente. O aviso foi registrado no Dashboard.`
         : `Olá, equipe WB Networks. O cliente ${alerta.cliente} recusou o orçamento da ${alerta.codigo} pelo Portal do Cliente. O aviso foi registrado no Dashboard.`;
-      const prefixo = telefone.startsWith('55') ? telefone : `55${telefone}`;
-      window.open(`https://wa.me/${prefixo}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+      abrirWhatsAppWeb(telefone, texto);
       showToast('WhatsApp da empresa aberto com o aviso pronto para envio. Clique em Enviar no WhatsApp.', 'success');
     }
 
@@ -2627,8 +2638,7 @@
       const texto = alerta.decisao === 'aprovado'
         ? `Olá ${cli.nome}! Recebemos sua autorização da ${os?.codigo || alerta.codigo}. Nossa equipe dará andamento ao serviço e manterá você informado.`
         : `Olá ${cli.nome}! Recebemos sua recusa da ${os?.codigo || alerta.codigo}. Caso queira, fale conosco para esclarecer o diagnóstico ou combinar a retirada do equipamento.`;
-      const prefixo = telefone.startsWith('55') ? telefone : `55${telefone}`;
-      window.open(`https://wa.me/${prefixo}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+      abrirWhatsAppWeb(cli.whatsapp, texto);
       alerta.respondidoEm = new Date().toISOString();
       alerta.respondidoPor = currentUser?.nome || 'Equipe';
       saveDatabase();
@@ -3377,7 +3387,7 @@
       const phoneDigits = String(cli?.whatsapp || '').replace(/\D/g, '');
       const phone = phoneDigits.startsWith('55') ? phoneDigits : `55${phoneDigits}`;
       const msg = `Olá ${cli ? cli.nome : ''}! Aqui é da *WB Networks* (CNPJ 15.706.734/0001-68). Atualização da sua *${os.codigo}* (${os.equipamento}): Situação: *${os.situacao}* | Valor: *R$ ${Number(os.valor || 0).toFixed(2)}*.`;
-      return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+      return `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(msg)}`;
     }
 
     function enviarNotaFiscalWhatsApp(osId) {
@@ -3400,9 +3410,8 @@ Forma de pagamento: *${pagamento}*
 Situação: *${os.situacao || 'Entregue ao Cliente'}*
 
 O documento completo pode ser impresso ou reimpresso diretamente no sistema. Este é um comprovante interno e não substitui NF-e/NFS-e oficial.`;
-      const prefixo = telefone.startsWith('55') ? telefone : `55${telefone}`;
-      window.open(`https://wa.me/${prefixo}?text=${encodeURIComponent(mensagem)}`, '_blank', 'noopener');
-      showToast('WhatsApp aberto com a mensagem da nota preenchida. Anexe o PDF se desejar enviar o documento.', 'success');
+      abrirWhatsAppWeb(telefone, mensagem);
+      showToast('WhatsApp Web aberto na aba reutilizada com a mensagem da nota preenchida. Anexe o PDF se desejar enviar o documento.', 'success');
     }
 
     function renderDashboard() {
