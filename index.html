@@ -570,7 +570,7 @@
                 <input type="text" id="inline-cli-cpf" placeholder="CPF / CNPJ *" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold" />
                 <input type="text" id="inline-cli-whatsapp" placeholder="WhatsApp (95) 99999-0000 *" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold" />
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-1">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 pt-1">
                 <div class="lg:col-span-2">
                   <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Endereço / Rua</label>
                   <input type="text" id="inline-cli-endereco" placeholder="Ex: Rua Perpétua" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold" />
@@ -582,6 +582,10 @@
                 <div>
                   <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Bairro (Boa Vista / Todos)</label>
                   <input type="text" id="inline-cli-bairro" list="lista-bairros-bv" placeholder="Selecione ou digite o bairro" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Cidade</label>
+                  <input type="text" id="inline-cli-cidade" value="Boa Vista" placeholder="Cidade" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold" />
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <div>
@@ -599,7 +603,7 @@
                   </div>
                   <div>
                     <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">CEP</label>
-                    <input type="text" id="inline-cli-cep" placeholder="69300-000" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold" />
+                    <input type="text" id="inline-cli-cep" placeholder="69300-000" oninput="formatarCepCampo(this)" onblur="buscarEnderecoInlinePorCep()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold" />
                   </div>
                 </div>
               </div>
@@ -1319,7 +1323,7 @@
                     <div><label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Bairro</label><input type="text" id="pdv-cli-bairro" list="lista-bairros-pdv" placeholder="Bairro" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold" /></div>
                     <div><label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Cidade</label><input type="text" id="pdv-cli-cidade" value="Boa Vista" placeholder="Cidade" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold" /></div>
                     <div><label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">UF</label><select id="pdv-cli-uf" onchange="atualizarEnderecoPdv()" class="w-full px-2 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"><option value="RR" selected>RR</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select></div>
-                    <div><label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">CEP</label><input type="text" id="pdv-cli-cep" placeholder="00000-000" onblur="buscarEnderecoPdvPorCep()" class="w-full px-2 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold" /></div>
+                    <div><label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">CEP</label><input type="text" id="pdv-cli-cep" placeholder="00000-000" oninput="formatarCepCampo(this)" onblur="buscarEnderecoPdvPorCep()" class="w-full px-2 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold" /></div>
                     <datalist id="lista-bairros-pdv"><option value="Pricumã"></option><option value="Centro"></option><option value="São Francisco"></option><option value="Aparecida"></option><option value="Caçari"></option><option value="Paraviana"></option><option value="Canarinho"></option><option value="Mecejana"></option><option value="31 de Março"></option><option value="Liberdade"></option><option value="Buritis"></option><option value="Pintolândia"></option><option value="Cambará"></option><option value="Caranã"></option><option value="Aeroporto"></option><option value="Jardim Floresta"></option><option value="Jardim Tropical"></option><option value="Cidade Satélite"></option><option value="Equatorial"></option><option value="Bela Vista"></option><option value="Tancredo Neves"></option><option value="Nova Cidade"></option><option value="Calungá"></option><option value="Alvorada"></option><option value="São Vicente"></option><option value="Caimbé"></option><option value="Operário"></option><option value="Jardim Caranã"></option><option value="Laura Moreira"></option><option value="Santa Luzia"></option><option value="Cruviana"></option><option value="Mariana"></option><option value="União"></option><option value="Centenário"></option><option value="Distrito Industrial"></option><option value="Monte Cristo"></option><option value="Cauamé"></option></datalist>
                   </div>
                 </div>
@@ -1478,7 +1482,7 @@
         <section id="view-clientes" class="hidden space-y-6 animate-view">
           <form id="cliente-form" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
             <h3 class="text-base font-black text-[#052B5C]">Cadastrar Novo Cliente</h3>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
               <div>
                 <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nome Completo *</label>
                 <input type="text" id="cli-nome" required placeholder="Nome do cliente"
@@ -1495,6 +1499,11 @@
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
               </div>
               <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">CEP</label>
+                <input type="text" id="cli-cep" placeholder="00000-000" oninput="formatarCepCampo(this)" onblur="buscarEnderecoClientePorCep()"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div class="md:col-span-2">
                 <label class="block text-xs font-bold uppercase text-slate-600 mb-1">E-mail / Endereço</label>
                 <input type="text" id="cli-endereco" placeholder="Bairro / Cidade"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
@@ -1831,6 +1840,7 @@
         <div><label class="block text-xs font-bold uppercase text-slate-600 mb-1">CPF / CNPJ *</label><input type="text" id="edit-cli-cpf" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
         <div><label class="block text-xs font-bold uppercase text-slate-600 mb-1">WhatsApp *</label><input type="text" id="edit-cli-whatsapp" required placeholder="(95) 99999-0000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
         <div><label class="block text-xs font-bold uppercase text-slate-600 mb-1">E-mail</label><input type="email" id="edit-cli-email" placeholder="cliente@email.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="block text-xs font-bold uppercase text-slate-600 mb-1">CEP</label><input type="text" id="edit-cli-cep" placeholder="00000-000" oninput="formatarCepCampo(this)" onblur="buscarEnderecoClienteEdicaoPorCep()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
         <div><label class="block text-xs font-bold uppercase text-slate-600 mb-1">Endereço resumido</label><input type="text" id="edit-cli-endereco" placeholder="Bairro / Cidade" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
       </div>
       <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -4652,6 +4662,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         const endNum = (document.getElementById('inline-cli-numero')?.value || '').trim();
         const endBairro = (document.getElementById('inline-cli-bairro')?.value || '').trim();
         const endUf = (document.getElementById('inline-cli-uf')?.value || 'RR').trim();
+        const endCidade = (document.getElementById('inline-cli-cidade')?.value || 'Boa Vista').trim();
         const endCep = (document.getElementById('inline-cli-cep')?.value || '').trim();
 
         if (!nomeCli || !cpfCli || !zapCli) {
@@ -4662,7 +4673,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         const partesEnd = [];
         if (endRua) partesEnd.push(endNum ? `${endRua}, ${endNum}` : endRua);
         if (endBairro) partesEnd.push(endBairro);
-        partesEnd.push(`Boa Vista - ${endUf}`);
+        partesEnd.push(`${endCidade || 'Boa Vista'} - ${endUf}`);
         if (endCep) partesEnd.push(`CEP ${endCep}`);
         const endCompleto = partesEnd.join(' • ');
 
@@ -4676,6 +4687,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
           rua: endRua,
           numero: endNum,
           bairro: endBairro,
+          cidade: endCidade,
           uf: endUf,
           cep: endCep
         });
@@ -5557,6 +5569,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       document.getElementById('edit-cli-cpf').value = cliente.cpf || cliente.cpf_cnpj || '';
       document.getElementById('edit-cli-whatsapp').value = cliente.whatsapp || '';
       document.getElementById('edit-cli-email').value = cliente.email || '';
+      document.getElementById('edit-cli-cep').value = cliente.cep || '';
       document.getElementById('edit-cli-endereco').value = cliente.endereco || '';
       openModal('modal-edit-cliente');
     }
@@ -5571,6 +5584,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       cliente.cpf_cnpj = cliente.cpf;
       cliente.whatsapp = document.getElementById('edit-cli-whatsapp').value.trim();
       cliente.email = document.getElementById('edit-cli-email').value.trim();
+      cliente.cep = document.getElementById('edit-cli-cep').value.trim();
       cliente.endereco = document.getElementById('edit-cli-endereco').value.trim();
       registrarAuditoria('Cliente atualizado', 'Cliente', cliente.id, `${cliente.nome} • WhatsApp: ${cliente.whatsapp}`);
       saveDatabase();
@@ -5590,7 +5604,8 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         nome: document.getElementById('cli-nome').value.trim(),
         cpf: document.getElementById('cli-cpf').value.trim(),
         whatsapp: document.getElementById('cli-whatsapp').value.trim(),
-        endereco: document.getElementById('cli-endereco').value.trim()
+        endereco: document.getElementById('cli-endereco').value.trim(),
+        cep: document.getElementById('cli-cep')?.value.trim() || ''
       });
       saveDatabase();
       this.reset();
@@ -5930,17 +5945,75 @@ CREATE TABLE compras_seminovos (
       if (bairro) bairro.placeholder = uf === 'RR' ? 'Selecione ou digite o bairro' : 'Digite o bairro da cidade';
     }
 
-    async function buscarEnderecoPdvPorCep() {
-      const cep = (document.getElementById('pdv-cli-cep')?.value || '').replace(/\D/g, '');
+    function formatarCepCampo(input) {
+      if (!input) return;
+      const digits = String(input.value || '').replace(/\D/g, '').slice(0, 8);
+      input.value = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+    }
+
+    async function buscarEnderecoPorCep(campos) {
+      const cepEl = document.getElementById(campos.cep);
+      const cep = (cepEl?.value || '').replace(/\D/g, '');
       if (cep.length !== 8) return;
       try {
         const resposta = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        if (!resposta.ok) throw new Error('Falha na consulta');
+        const dados = await resposta.json();
+        if (dados.erro) { showToast('CEP não encontrado. Confira o número ou preencha o endereço manualmente.', 'error'); return; }
+        const rua = document.getElementById(campos.rua); const bairro = document.getElementById(campos.bairro); const cidade = document.getElementById(campos.cidade); const uf = document.getElementById(campos.uf);
+        if (rua) rua.value = dados.logradouro || rua.value || '';
+        if (bairro) bairro.value = dados.bairro || bairro.value || '';
+        if (cidade) cidade.value = dados.localidade || cidade.value || '';
+        if (uf && dados.uf) uf.value = dados.uf;
+        showToast(`Endereço preenchido: ${dados.logradouro || 'logradouro não informado'} • ${dados.bairro || 'bairro não informado'}.`, 'success');
+      } catch (err) {
+        console.error('Erro ao consultar CEP:', err);
+        showToast('Não foi possível consultar o CEP. Preencha o endereço manualmente.', 'error');
+      }
+    }
+
+    function buscarEnderecoInlinePorCep() {
+      return buscarEnderecoPorCep({ cep: 'inline-cli-cep', rua: 'inline-cli-endereco', bairro: 'inline-cli-bairro', cidade: 'inline-cli-cidade', uf: 'inline-cli-uf' });
+    }
+
+    function buscarEnderecoPdvPorCep() {
+      return buscarEnderecoPorCep({ cep: 'pdv-cli-cep', rua: 'pdv-cli-rua', bairro: 'pdv-cli-bairro', cidade: 'pdv-cli-cidade', uf: 'pdv-cli-uf' });
+    }
+
+    async function buscarEnderecoClientePorCep() {
+      const cepEl = document.getElementById('cli-cep');
+      const cep = (cepEl?.value || '').replace(/\D/g, '');
+      if (cep.length !== 8) return;
+      try {
+        const resposta = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        if (!resposta.ok) throw new Error('Falha na consulta');
         const dados = await resposta.json();
         if (dados.erro) { showToast('CEP não encontrado. Preencha o endereço manualmente.', 'error'); return; }
-        const rua = document.getElementById('pdv-cli-rua'); const bairro = document.getElementById('pdv-cli-bairro'); const cidade = document.getElementById('pdv-cli-cidade'); const uf = document.getElementById('pdv-cli-uf');
-        if (rua && !rua.value) rua.value = dados.logradouro || ''; if (bairro && !bairro.value) bairro.value = dados.bairro || ''; if (cidade) cidade.value = dados.localidade || ''; if (uf) uf.value = dados.uf || uf.value;
+        const endereco = document.getElementById('cli-endereco');
+        if (endereco) endereco.value = [dados.logradouro, dados.bairro, dados.localidade && `${dados.localidade} - ${dados.uf}`].filter(Boolean).join(' • ');
         showToast('Endereço preenchido pelo CEP.', 'success');
-      } catch (err) { showToast('Não foi possível consultar o CEP. Preencha o endereço manualmente.', 'error'); }
+      } catch (err) {
+        console.error('Erro ao consultar CEP do cliente:', err);
+        showToast('Não foi possível consultar o CEP. Preencha o endereço manualmente.', 'error');
+      }
+    }
+
+    async function buscarEnderecoClienteEdicaoPorCep() {
+      const cepEl = document.getElementById('edit-cli-cep');
+      const cep = (cepEl?.value || '').replace(/\D/g, '');
+      if (cep.length !== 8) return;
+      try {
+        const resposta = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        if (!resposta.ok) throw new Error('Falha na consulta');
+        const dados = await resposta.json();
+        if (dados.erro) { showToast('CEP não encontrado. Preencha o endereço manualmente.', 'error'); return; }
+        const endereco = document.getElementById('edit-cli-endereco');
+        if (endereco) endereco.value = [dados.logradouro, dados.bairro, dados.localidade && `${dados.localidade} - ${dados.uf}`].filter(Boolean).join(' • ');
+        showToast('Endereço atualizado pelo CEP.', 'success');
+      } catch (err) {
+        console.error('Erro ao consultar CEP na edição:', err);
+        showToast('Não foi possível consultar o CEP. Preencha o endereço manualmente.', 'error');
+      }
     }
 
     function imprimirTermoProcedenciaSemi(semiId) {
