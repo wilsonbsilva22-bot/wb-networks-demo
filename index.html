@@ -2533,7 +2533,37 @@
     }
 
     function getBudgetAlertMessage(os, cli) {
-      return `Olá ${cli ? cli.nome : ''}! Aqui é da WB Networks. O orçamento da ${os.codigo} (${os.equipamento}) foi gerado no valor total de R$ ${Number(os.valor || 0).toFixed(2)}. Acesse o portal ou fale conosco para autorizar o serviço. Rua Perpétua, Nº 2244 — Pricumã, Boa Vista - RR.`;
+      const portal = getPortalClientLink(os, cli);
+      return `Olá ${cli ? cli.nome : ''}! Aqui é da WB Networks. O orçamento da ${os.codigo} (${os.equipamento}) foi gerado no valor total de R$ ${Number(os.valor || 0).toFixed(2)}.
+
+      Acesse o link abaixo para consultar os detalhes e escolher uma opção:
+      • Autorizar o serviço; ou
+      • Recusar o orçamento.
+
+      Portal do Cliente: ${portal}
+
+      Informe a OS e confirme seu CPF/CNPJ ou WhatsApp cadastrado. Rua Perpétua, Nº 2244 — Pricumã, Boa Vista - RR.`;
+    }
+
+    function getPortalClientLink(os, cli) {
+      const base = `${window.location.origin}${window.location.pathname}`;
+      const documento = String(cli?.whatsapp || cli?.cpf || '').replace(/\D/g, '');
+      return `${base}?portal=1&os=${encodeURIComponent(os.codigo)}&doc=${encodeURIComponent(documento)}`;
+    }
+
+    function abrirPortalPorLink() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('portal') !== '1') return;
+      const codigo = params.get('os') || '';
+      const documento = params.get('doc') || '';
+      document.getElementById('app-shell')?.classList.add('hidden');
+      document.getElementById('login-screen')?.classList.remove('hidden');
+      switchLoginTab('client');
+      const codigoEl = document.getElementById('client-os-code');
+      const docEl = document.getElementById('client-doc-phone');
+      if (codigoEl) codigoEl.value = codigo;
+      if (docEl) docEl.value = documento;
+      if (codigo && documento) window.setTimeout(() => document.getElementById('client-lookup-form')?.requestSubmit(), 250);
     }
 
     function enviarAlertaWhatsApp(osId) {
@@ -3923,8 +3953,8 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
                   <div class="rounded-xl border border-violet-200 bg-violet-50/70 p-3 space-y-2">
                     <div class="flex items-center gap-2"><i class="fa-solid fa-paper-plane text-violet-600"></i><div><span class="block text-[11px] font-black uppercase tracking-wide text-violet-900">Enviar orçamento ao cliente</span><span class="text-[11px] text-violet-800/80">${o.orcamentoGeradoAt ? `Gerado em ${o.orcamentoGeradoAt}` : 'Orçamento pronto para envio'}</span></div></div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <button type="button" onclick="enviarAlertaWhatsApp(${o.id})" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"><i class="fa-brands fa-whatsapp mr-1"></i> Enviar por WhatsApp</button>
-                      <button type="button" onclick="enviarAlertaEmail(${o.id})" class="py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-envelope mr-1"></i> Enviar por e-mail</button>
+                      <button type="button" onclick="enviarAlertaWhatsApp(${o.id})" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"><i class="fa-brands fa-whatsapp mr-1"></i> WhatsApp + link do Portal</button>
+                      <button type="button" onclick="enviarAlertaEmail(${o.id})" class="py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-envelope mr-1"></i> E-mail + link do Portal</button>
                     </div>
                   </div>
                 ` : ''}
@@ -6139,6 +6169,7 @@ CREATE TABLE compras_seminovos (
         if (localProfile) enterAuthenticatedSession(localProfile, { restored: true });
         else finishAppBoot();
       }
+      abrirPortalPorLink();
       setInterval(() => {
         detectTechnicianStatusChanges();
         verificarPrazosOs();
