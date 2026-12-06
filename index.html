@@ -3410,7 +3410,11 @@
     function buildWhatsAppLink(os, cli) {
       const phoneDigits = String(cli?.whatsapp || '').replace(/\D/g, '');
       const phone = phoneDigits.startsWith('55') ? phoneDigits : `55${phoneDigits}`;
-      const msg = `Olá ${cli ? cli.nome : ''}! Aqui é da *WB Networks* (CNPJ 15.706.734/0001-68). Atualização da sua *${os.codigo}* (${os.equipamento}): Situação: *${os.situacao}* | Valor: *R$ ${Number(os.valor || 0).toFixed(2)}*.`;
+      const portal = getPortalClientLink(os, cli);
+      const msg = `Olá ${cli ? cli.nome : ''}! Aqui é da *WB Networks* (CNPJ 15.706.734/0001-68). Atualização da sua *${os.codigo}* (${os.equipamento}): Situação: *${os.situacao}* | Valor: *R$ ${Number(os.valor || 0).toFixed(2)}*.
+
+Consulte sua Ordem de Serviço, veja os detalhes e autorize ou recuse o orçamento pelo link da loja:
+${portal}`;
       return `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(msg)}`;
     }
 
