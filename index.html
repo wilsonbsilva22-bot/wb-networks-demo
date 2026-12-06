@@ -1750,6 +1750,10 @@
         </button>
       </div>
       <input type="hidden" id="edit-os-id" />
+      <div class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+        <div class="min-w-0"><span class="block text-[10px] font-black uppercase tracking-wide text-emerald-800">Cliente vinculado à OS</span><span id="edit-os-cliente-resumo" class="block text-xs font-bold text-emerald-950 truncate">Cliente não identificado</span></div>
+        <button type="button" id="edit-os-cliente-button" class="shrink-0 px-3 py-2 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-extrabold cursor-pointer"><i class="fa-solid fa-address-card mr-1"></i>Alterar cliente / WhatsApp</button>
+      </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Equipamento</label>
@@ -3387,6 +3391,9 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
               <button onclick="openOsDetails(${o.id})" title="Ver Detalhes" class="p-2 rounded-lg bg-blue-50 hover:bg-[#084B9A] text-[#084B9A] hover:text-white text-xs cursor-pointer">
                 <i class="fa-solid fa-eye"></i>
               </button>
+              <button onclick="openEditClienteModal(${o.clienteId})" title="Alterar dados e WhatsApp do cliente" class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs cursor-pointer">
+                <i class="fa-solid fa-address-card"></i>
+              </button>
               ${encerrada ? '' : `
                 <button onclick="openEditOsModal(${o.id})" title="Editar OS" class="p-2 rounded-lg bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white text-xs cursor-pointer">
                   <i class="fa-solid fa-pen"></i>
@@ -4554,6 +4561,11 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       document.getElementById('edit-os-valor').value = o.valor || 0;
       document.getElementById('edit-os-estado').value = o.estado;
       document.getElementById('edit-os-defeito').value = o.defeito;
+      const clienteOs = db.clientes.find(c => Number(c.id) === Number(o.clienteId));
+      const clienteResumo = document.getElementById('edit-os-cliente-resumo');
+      const clienteButton = document.getElementById('edit-os-cliente-button');
+      if (clienteResumo) clienteResumo.textContent = clienteOs ? `${clienteOs.nome} • WhatsApp: ${clienteOs.whatsapp || 'não informado'}` : 'Cliente não identificado';
+      if (clienteButton) clienteButton.onclick = () => { closeModal('modal-edit-os'); openEditClienteModal(o.clienteId); };
       openModal('modal-edit-os');
     }
 
