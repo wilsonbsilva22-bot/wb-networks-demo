@@ -1815,6 +1815,27 @@
     </form>
   </div>
 
+  <div id="modal-edit-cliente" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
+    <form id="edit-cliente-form" class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div><h3 class="font-black text-lg text-[#052B5C]">Editar dados do cliente</h3><p class="text-[11px] text-slate-500 mt-1">A alteração será refletida nas OS, no Portal do Cliente e nos envios de WhatsApp.</p></div>
+        <button type="button" onclick="closeModal('modal-edit-cliente')" class="p-2 rounded-lg hover:bg-slate-100 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input type="hidden" id="edit-cli-id" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2"><label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nome completo / Razão social *</label><input type="text" id="edit-cli-nome" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="block text-xs font-bold uppercase text-slate-600 mb-1">CPF / CNPJ *</label><input type="text" id="edit-cli-cpf" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="block text-xs font-bold uppercase text-slate-600 mb-1">WhatsApp *</label><input type="text" id="edit-cli-whatsapp" required placeholder="(95) 99999-0000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="block text-xs font-bold uppercase text-slate-600 mb-1">E-mail</label><input type="email" id="edit-cli-email" placeholder="cliente@email.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="block text-xs font-bold uppercase text-slate-600 mb-1">Endereço resumido</label><input type="text" id="edit-cli-endereco" placeholder="Bairro / Cidade" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('modal-edit-cliente')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">Cancelar</button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-[#084B9A] hover:bg-[#05336B] text-white text-xs font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1"></i>Salvar dados do cliente</button>
+      </div>
+    </form>
+  </div>
+
   <div id="modal-edit-func" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
     <form id="edit-func-form" class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -5509,11 +5530,45 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
           <td class="py-3 px-4 text-xs text-emerald-700 font-bold">${c.whatsapp}</td>
           <td class="py-3 px-4 text-xs text-slate-500">${c.endereco || '-'}</td>
           <td class="py-3 px-4 text-right">
+            <button onclick="openEditClienteModal(${c.id})" title="Editar dados do cliente" class="p-1.5 mr-1 rounded-lg bg-amber-50 text-amber-700 text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
             <button onclick="deleteCliente(${c.id})" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
           </td>
         </tr>
       `).join('');
     }
+
+    function openEditClienteModal(id) {
+      const cliente = db.clientes.find(c => String(c.id) === String(id));
+      if (!cliente) return;
+      document.getElementById('edit-cli-id').value = cliente.id;
+      document.getElementById('edit-cli-nome').value = cliente.nome || '';
+      document.getElementById('edit-cli-cpf').value = cliente.cpf || cliente.cpf_cnpj || '';
+      document.getElementById('edit-cli-whatsapp').value = cliente.whatsapp || '';
+      document.getElementById('edit-cli-email').value = cliente.email || '';
+      document.getElementById('edit-cli-endereco').value = cliente.endereco || '';
+      openModal('modal-edit-cliente');
+    }
+
+    document.getElementById('edit-cliente-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const id = Number(document.getElementById('edit-cli-id').value);
+      const cliente = db.clientes.find(c => Number(c.id) === id);
+      if (!cliente) return;
+      cliente.nome = document.getElementById('edit-cli-nome').value.trim();
+      cliente.cpf = document.getElementById('edit-cli-cpf').value.trim();
+      cliente.cpf_cnpj = cliente.cpf;
+      cliente.whatsapp = document.getElementById('edit-cli-whatsapp').value.trim();
+      cliente.email = document.getElementById('edit-cli-email').value.trim();
+      cliente.endereco = document.getElementById('edit-cli-endereco').value.trim();
+      registrarAuditoria('Cliente atualizado', 'Cliente', cliente.id, `${cliente.nome} • WhatsApp: ${cliente.whatsapp}`);
+      saveDatabase();
+      closeModal('modal-edit-cliente');
+      renderClientes();
+      populateOsSelects();
+      renderDashboard();
+      renderBuscaOs();
+      showToast('Dados do cliente atualizados com sucesso!', 'success');
+    });
 
     document.getElementById('cliente-form').addEventListener('submit', function(e) {
       e.preventDefault();
