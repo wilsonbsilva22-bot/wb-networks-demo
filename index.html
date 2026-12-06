@@ -1940,7 +1940,13 @@
       whatsapp: '(00) 00000-0000',
       telefone: '(00) 00000-0000',
       logoFundo: '#084B9A',
-      logoDestaque: '#F37021'
+      logoDestaque: '#F37021',
+      whatsappMensagens: {
+        padrao: 'Olá {cliente}! Aqui é da WB Networks. O orçamento da {os} ({equipamento}) foi gerado no valor total de R$ {valor}.',
+        celular: 'Olá {cliente}! Preparamos o orçamento do seu celular {equipamento}, no valor de R$ {valor}. Consulte os detalhes e escolha autorizar ou recusar.',
+        notebook: 'Olá {cliente}! A análise do seu notebook {equipamento} foi concluída. O orçamento ficou em R$ {valor}. Acesse o Portal para decidir.',
+        computador: 'Olá {cliente}! Finalizamos a análise do seu computador {equipamento}. O orçamento ficou em R$ {valor}. Acesse o Portal para decidir.'
+      }
     };
     let memoryFallback = null;
     let supabaseSession = null;
@@ -2534,7 +2540,11 @@
 
     function getBudgetAlertMessage(os, cli) {
       const portal = getPortalClientLink(os, cli);
-      return `Olá ${cli ? cli.nome : ''}! Aqui é da WB Networks. O orçamento da ${os.codigo} (${os.equipamento}) foi gerado no valor total de R$ ${Number(os.valor || 0).toFixed(2)}.
+      const equipamento = String(os.equipamento || '').toLowerCase();
+      const chave = equipamento.includes('celular') || equipamento.includes('iphone') || equipamento.includes('samsung') ? 'celular' : equipamento.includes('notebook') ? 'notebook' : equipamento.includes('computador') || equipamento.includes('pc') ? 'computador' : 'padrao';
+      const modelo = EMPRESA_CONFIG.whatsappMensagens?.[chave] || EMPRESA_CONFIG.whatsappMensagens?.padrao || 'Olá {cliente}! O orçamento da {os} foi gerado no valor de R$ {valor}.';
+      const abertura = modelo.replace(/\{cliente\}/g, cli?.nome || '').replace(/\{os\}/g, os.codigo || '').replace(/\{equipamento\}/g, os.equipamento || 'equipamento').replace(/\{valor\}/g, Number(os.valor || 0).toFixed(2));
+      return `${abertura}
 
       Acesse o link abaixo para consultar os detalhes e escolher uma opção:
       • Autorizar o serviço; ou
@@ -2582,10 +2592,24 @@
       const os = db.ordens.find(item => item.id === osId);
       const cli = os ? db.clientes.find(item => item.id === os.clienteId) : null;
       if (!os || !cli || !String(cli.whatsapp || '').replace(/\D/g, '')) { showToast('Cliente sem WhatsApp cadastrado para envio.', 'error'); return; }
-      os.orcamentoAlertas = { ...(os.orcamentoAlertas || {}), whatsapp: new Date().toLocaleString('pt-BR') };
+      const agora = new Date();
+      const alertas = os.orcamentoAlertas || {};
+      os.orcamentoAlertas = { ...alertas, whatsapp: agora.toLocaleString('pt-BR'), ultimoEnvioAt: agora.toISOString(), enviosWhatsApp: Number(alertas.enviosWhatsApp || 0) + 1 };
       saveDatabase();
       abrirWhatsAppWeb(cli.whatsapp, getBudgetAlertMessage(os, cli));
       showToast(`WhatsApp Web preparado para ${cli.nome}. A aba existente foi reutilizada; clique em Enviar.`);
+    }
+
+    function reenviarAlertaWhatsApp(osId) {
+      const os = db.ordens.find(item => item.id === osId);
+      if (!os) return;
+      if (os.situacao !== 'Esperando Autorização do Cliente' && os.orcamentoStatus !== 'Esperando Autorização do Cliente') {
+        showToast('O reenvio só está disponível enquanto aguardamos a decisão do cliente.', 'error');
+        return;
+      }
+      enviarAlertaWhatsApp(osId);
+      const total = Number(os.orcamentoAlertas?.enviosWhatsApp || 0);
+      showToast(`Notificação reenviada (${total} envio${total === 1 ? '' : 's'} registrado${total === 1 ? '' : 's'}).`, 'success');
     }
 
     function registrarAlertaPortal(os, decisao) {
@@ -3964,6 +3988,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <button type="button" onclick="enviarAlertaWhatsApp(${o.id})" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"><i class="fa-brands fa-whatsapp mr-1"></i> WhatsApp + link do Portal</button>
                       <button type="button" onclick="enviarAlertaEmail(${o.id})" class="py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-envelope mr-1"></i> E-mail + link do Portal</button>
+                      <button type="button" onclick="reenviarAlertaWhatsApp(${o.id})" class="sm:col-span-2 py-2 px-3 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-rotate-right mr-1"></i> Reenviar notificação ao cliente${o.orcamentoAlertas?.enviosWhatsApp ? ` (${o.orcamentoAlertas.enviosWhatsApp} envio${o.orcamentoAlertas.enviosWhatsApp === 1 ? '' : 's'})` : ''}</button>
                     </div>
                   </div>
                 ` : ''}
