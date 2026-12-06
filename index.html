@@ -481,6 +481,14 @@
             <div id="retirada-alert-list" class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
           </div>
 
+          <div class="bg-white rounded-2xl border-2 border-violet-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-violet-100 flex flex-wrap items-center justify-between gap-2 bg-violet-50/60">
+              <div><h3 class="font-extrabold text-violet-950 text-sm"><i class="fa-solid fa-bell text-violet-600 mr-1.5"></i>Decisões do Portal aguardando resposta</h3><p class="text-[11px] text-violet-900/70 mt-0.5">Permanece aqui até alguém da equipe responder o cliente pelo WhatsApp.</p></div>
+              <span id="portal-alert-count" class="text-xs font-black px-3 py-1 rounded-full bg-violet-100 text-violet-800">0 pendentes</span>
+            </div>
+            <div id="portal-alert-list" class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+
           <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3">
             <div class="flex-1 relative">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -2024,7 +2032,8 @@
           id: 1, tipo: 'Seminovo / Usado', produto: 'Samsung Galaxy S22 128GB', imei: '351122334455', valorCompra: 1450.00,
           clienteId: 1, valorBruto: 1990.00, abatimentoTroca: 0, valorLiquido: 1990.00, pagamento: 'PIX', garantia: '90 dias WB Networks', data: '01/12/2026 16:40'
         }
-      ]
+      ],
+      alertasPortal: []
     };
 
     function loadDatabase() {
@@ -2059,6 +2068,7 @@
       Object.keys(DEFAULT_DB).forEach(key => { if (!Array.isArray(db[key])) db[key] = []; });
       db.auditoria = Array.isArray(db.auditoria) ? db.auditoria : [];
       db.movimentacoesEstoque = Array.isArray(db.movimentacoesEstoque) ? db.movimentacoesEstoque : [];
+      db.alertasPortal = Array.isArray(db.alertasPortal) ? db.alertasPortal : [];
       db.ordens = (db.ordens || []).map(os => ({ ...os, historico: Array.isArray(os.historico) ? os.historico : [] }));
     }
 
@@ -2162,6 +2172,7 @@
     let db = loadDatabase();
     db.auditoria = Array.isArray(db.auditoria) ? db.auditoria : [];
     db.movimentacoesEstoque = Array.isArray(db.movimentacoesEstoque) ? db.movimentacoesEstoque : [];
+    db.alertasPortal = Array.isArray(db.alertasPortal) ? db.alertasPortal : [];
     db.ordens = (db.ordens || []).map(os => ({ ...os, historico: Array.isArray(os.historico) ? os.historico : [] }));
     let currentUser = null;
     let pendingOsPhotos = [];
@@ -2533,6 +2544,66 @@
       saveDatabase();
       window.open(`https://wa.me/${String(cli.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(getBudgetAlertMessage(os, cli))}`, '_blank', 'noopener');
       showToast(`WhatsApp preparado para ${cli.nome}.`);
+    }
+
+    function registrarAlertaPortal(os, decisao) {
+      if (!os) return;
+      const cli = db.clientes.find(c => c.id === os.clienteId);
+      const pendente = (db.alertasPortal || []).find(a => String(a.osId) === String(os.id) && !a.respondidoEm);
+      if (pendente) return pendente;
+      const alerta = { id: `portal-${os.id}-${Date.now()}`, osId: os.id, codigo: os.codigo, clienteId: os.clienteId, cliente: cli?.nome || 'Cliente não identificado', decisao, criadoEm: new Date().toISOString() };
+      db.alertasPortal = [alerta, ...(db.alertasPortal || [])].slice(0, 100);
+      return alerta;
+    }
+
+    function abrirWhatsAppEmpresaDecisao(alerta) {
+      const telefone = String(EMPRESA_CONFIG.whatsapp || '').replace(/\D/g, '');
+      if (!telefone || /^0+$/.test(telefone) || telefone.length < 8) {
+        showToast('Configure o WhatsApp real da empresa em EMPRESA_CONFIG para receber estes avisos.', 'error');
+        return;
+      }
+      const texto = alerta.decisao === 'aprovado'
+        ? `Olá, equipe WB Networks. O cliente ${alerta.cliente} autorizou o orçamento da ${alerta.codigo} pelo Portal do Cliente. O aviso foi registrado no Dashboard.`
+        : `Olá, equipe WB Networks. O cliente ${alerta.cliente} recusou o orçamento da ${alerta.codigo} pelo Portal do Cliente. O aviso foi registrado no Dashboard.`;
+      const prefixo = telefone.startsWith('55') ? telefone : `55${telefone}`;
+      window.open(`https://wa.me/${prefixo}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+      showToast('WhatsApp da empresa aberto com o aviso pronto para envio. Clique em Enviar no WhatsApp.', 'success');
+    }
+
+    function renderPortalAlerts() {
+      const list = document.getElementById('portal-alert-list');
+      const count = document.getElementById('portal-alert-count');
+      if (!list || !count) return;
+      const alerts = (db.alertasPortal || []).filter(a => !a.respondidoEm);
+      count.textContent = `${alerts.length} pendente${alerts.length === 1 ? '' : 's'}`;
+      if (!alerts.length) {
+        list.innerHTML = '<div class="md:col-span-2 py-5 text-center text-xs text-slate-400"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i>Nenhuma decisão aguardando resposta.</div>';
+        return;
+      }
+      list.innerHTML = alerts.map(alerta => {
+        const aprovado = alerta.decisao === 'aprovado';
+        const data = new Date(alerta.criadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+        return `<div class="rounded-xl border ${aprovado ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50'} p-3"><div class="flex items-start gap-2"><i class="fa-solid ${aprovado ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-rose-600'} mt-0.5"></i><div class="min-w-0 flex-1"><strong class="block text-xs ${aprovado ? 'text-emerald-900' : 'text-rose-900'}">${aprovado ? 'Cliente aprovou' : 'Cliente recusou'} — ${alerta.codigo}</strong><span class="block text-[11px] text-slate-700 mt-1 truncate">${alerta.cliente}</span><span class="block text-[10px] text-slate-500 mt-1">${data} • decisão pelo Portal</span><button type="button" onclick="responderAlertaPortal('${alerta.id}')" class="mt-2 rounded-lg bg-[#084B9A] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#05336B]"><i class="fa-brands fa-whatsapp mr-1"></i>Responder cliente</button></div></div></div>`;
+      }).join('');
+    }
+
+    function responderAlertaPortal(alertaId) {
+      const alerta = (db.alertasPortal || []).find(a => String(a.id) === String(alertaId));
+      if (!alerta) return;
+      const os = db.ordens.find(o => String(o.id) === String(alerta.osId));
+      const cli = db.clientes.find(c => c.id === alerta.clienteId) || (os && db.clientes.find(c => c.id === os.clienteId));
+      const telefone = String(cli?.whatsapp || '').replace(/\D/g, '');
+      if (!telefone) { showToast('Este cliente não possui WhatsApp cadastrado.', 'error'); return; }
+      const texto = alerta.decisao === 'aprovado'
+        ? `Olá ${cli.nome}! Recebemos sua autorização da ${os?.codigo || alerta.codigo}. Nossa equipe dará andamento ao serviço e manterá você informado.`
+        : `Olá ${cli.nome}! Recebemos sua recusa da ${os?.codigo || alerta.codigo}. Caso queira, fale conosco para esclarecer o diagnóstico ou combinar a retirada do equipamento.`;
+      const prefixo = telefone.startsWith('55') ? telefone : `55${telefone}`;
+      window.open(`https://wa.me/${prefixo}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+      alerta.respondidoEm = new Date().toISOString();
+      alerta.respondidoPor = currentUser?.nome || 'Equipe';
+      saveDatabase();
+      renderPortalAlerts();
+      showToast('Resposta preparada. O alerta foi encerrado após abrir o WhatsApp do cliente.', 'success');
     }
 
     function enviarAlertaEmail(osId) {
@@ -3178,6 +3249,10 @@
         else if (data?.ordem) Object.assign(os, data.ordem);
       }
       saveDatabase();
+      const alerta = registrarAlertaPortal(os, 'aprovado');
+      saveDatabase();
+      renderPortalAlerts();
+      abrirWhatsAppEmpresaDecisao(alerta);
       const cli = db.clientes.find(c => c.id === os.clienteId);
       renderClientPortal(os, cli);
       showToast(`OS ${os.codigo} autorizada. A manutenção foi liberada.`);
@@ -3198,6 +3273,10 @@
         if (error) console.warn('Recusa remota não sincronizada:', error.message);
       }
       saveDatabase();
+      const alerta = registrarAlertaPortal(os, 'recusado');
+      saveDatabase();
+      renderPortalAlerts();
+      abrirWhatsAppEmpresaDecisao(alerta);
       const cli = db.clientes.find(c => c.id === os.clienteId);
       renderClientPortal(os, cli);
       showToast(`Orçamento da ${os.codigo} recusado e OS encerrada.`);
@@ -3309,6 +3388,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       document.getElementById('kpi-pagas').textContent = db.ordens.filter(isOsPaga).length;
       document.getElementById('kpi-canceladas').textContent = db.ordens.filter(isOsCancelada).length;
       renderRetiradaAlerts();
+      renderPortalAlerts();
 
       const filtered = db.ordens.filter(o => {
         const encerrada = isOsEncerrada(o);
@@ -4063,7 +4143,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
 
       const statusAnterior = os.situacao;
       const novoRespId = Number(document.getElementById(`tec-resp-${osId}`)?.value || os.responsavelId);
-      const novaSit = overrideSituacao || document.getElementById(`tec-sit-${osId}`)?.value || os.situacao;
+      let novaSit = overrideSituacao || document.getElementById(`tec-sit-${osId}`)?.value || os.situacao;
       const valServ = parseFloat(document.getElementById(`tec-val-serv-${osId}`)?.value || os.valorServico || 0) || 0;
       const relatoAnalise = (document.getElementById(`tec-analise-${osId}`)?.value ?? os.relatoAnalise ?? '').trim();
       const servicoRealizado = (document.getElementById(`tec-servico-feito-${osId}`)?.value ?? os.servicoRealizado ?? '').trim();
@@ -4072,6 +4152,11 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const validadeOrcamentoDias = OS_ORCAMENTO_VALIDADE_PADRAO;
 
       const totalPecas = (os.pecasUsadas || []).reduce((acc, p) => acc + Number(p.preco || 0) * Number(p.qtd || 1), 0);
+      const orcamentoPronto = Boolean(relatoAnalise && servicoRealizado && valServ > 0);
+      if (orcamentoPronto && !overrideSituacao && ['Aguardando Análise do Técnico', 'Esperando Autorização do Cliente'].includes(novaSit)) {
+        novaSit = 'Esperando Autorização do Cliente';
+      }
+      const devePrepararWhatsApp = orcamentoPronto && novaSit === 'Esperando Autorização do Cliente' && !os.orcamentoAlertas?.whatsapp;
 
       os.responsavelId = novoRespId;
       os.situacao = novaSit;
@@ -4108,6 +4193,11 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       registrarAuditoria('OS atualizada', 'OS', os.id, `Situação: ${os.situacao} • Orçamento: ${os.orcamentoStatus} • Total: R$ ${Number(os.valor || 0).toFixed(2)}`);
       saveDatabase();
       renderAreaTecnico();
+      if (devePrepararWhatsApp) {
+        os.orcamentoGeradoAt = os.orcamentoGeradoAt || new Date().toLocaleString('pt-BR');
+        enviarAlertaWhatsApp(os.id);
+        showToast(`Orçamento da ${os.codigo} preparado no WhatsApp do cliente. Confirme o envio no WhatsApp.`, 'success');
+      }
       return os;
     }
 
