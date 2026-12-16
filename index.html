@@ -1379,6 +1379,11 @@
                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-[#084B9A]" />
                   </div>
                   <div>
+                    <label class="flex items-center gap-2 text-[11px] font-bold uppercase text-slate-600 mb-1.5"><input type="checkbox" id="venda-houve-troca-pecas" class="accent-[#084B9A]" /> Houve troca de peças?</label>
+                    <input type="text" id="venda-troca-pecas" placeholder="Peça, aparelho ou componente recebido/trocado"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-[#084B9A]" />
+                  </div>
+                  <div>
                     <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Observações da Nota / Condições de Garantia</label>
                     <input type="text" id="venda-obs" placeholder="Ex: Garantia não cobre danos físicos, líquidos ou sobrecarga elétrica."
                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-[#084B9A]" />
@@ -1424,6 +1429,7 @@
                   Total Líquido da Nota: <strong id="pdv-resumo-linha" class="text-base font-black text-[#052B5C]">R$ 0,00</strong>
                 </div>
                 <div class="flex flex-wrap gap-2.5">
+                  <button type="button" id="venda-cancelar-edicao" onclick="cancelarEdicaoVenda()" class="hidden px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-extrabold cursor-pointer"><i class="fa-solid fa-xmark mr-1.5"></i> Cancelar edição</button>
                   <button type="submit" data-print-nota="0"
                     class="px-5 py-3 rounded-xl bg-[#084B9A] hover:bg-[#05336B] text-white text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer">
                     <i class="fa-solid fa-check-circle mr-1.5"></i> Emitir e Salvar Nota
@@ -1477,6 +1483,7 @@
                     <th class="py-3 px-4">Cliente Comprador</th>
                     <th class="py-3 px-4">Pagamento &amp; Garantia</th>
                     <th class="py-3 px-4">Total Líquido</th>
+                    <th class="py-3 px-4">Troca de peças</th>
                     <th class="py-3 px-4 text-right">Ações</th>
                   </tr>
                 </thead>
@@ -2190,6 +2197,7 @@
     let currentUser = null;
     let pendingOsPhotos = [];
     let selectedCatalogSemiId = null;
+    let editingVendaId = null;
     let osClienteMode = 'novo';
     let pdvClienteMode = 'novo';
     let printerConfig = loadPrinterConfig();
@@ -5584,13 +5592,16 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
             <td class="py-3 px-4 text-xs text-slate-600">
               <span class="block font-bold">${v.pagamento} (${v.parcelas || 'À vista'})</span>
               <span class="text-[11px] text-slate-400">Garantia: ${v.garantia}</span>
+              <span class="block text-[10px] font-bold ${v.pagamentoFinalizado ? 'text-emerald-700' : 'text-amber-700'}">${v.pagamentoFinalizado ? `Pagamento finalizado em ${v.pagamentoFinalizadoEm || ''}` : 'Pagamento pendente — venda editável'}</span>
             </td>
             <td class="py-3 px-4 text-xs font-black text-emerald-700">R$ ${Number(v.valorLiquido).toFixed(2)}</td>
+            <td class="py-3 px-4 text-xs">${v.houveTrocaPecas ? `<span class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-[#084B9A]"><i class="fa-solid fa-wrench"></i> Troca de peças${v.trocaPecasDescricao ? `: ${v.trocaPecasDescricao}` : ''}</span>` : '<span class="text-[10px] text-slate-400">Sem troca</span>'}</td>
             <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+              ${!v.pagamentoFinalizado ? `<button onclick="editarVenda(${v.id})" title="Editar venda antes de finalizar o pagamento" class="p-2 rounded-lg bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button><button onclick="finalizarPagamentoVenda(${v.id})" title="Finalizar pagamento e bloquear edição" class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs cursor-pointer"><i class="fa-solid fa-lock"></i></button>` : `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-bold"><i class="fa-solid fa-lock"></i> Finalizada</span>`}
               <button onclick="imprimirNotaVenda(${v.id})" title="Imprimir Nota e Termo de Garantia" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-800 text-slate-700 hover:text-white text-xs cursor-pointer">
                 <i class="fa-solid fa-print"></i>
               </button>
-              <button onclick="deleteVenda(${v.id})" title="Excluir Nota" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+              ${!v.pagamentoFinalizado ? `<button onclick="deleteVenda(${v.id})" title="Excluir Nota" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>` : ''}
             </td>
           </tr>
         `;
@@ -5652,6 +5663,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
               <p style="margin: 0 0 4px 0;"><strong>Forma de Pagamento:</strong> ${v.pagamento} (${v.parcelas || 'À vista'})</p>
               <p style="margin: 0 0 4px 0;"><strong>Abatimento por Troca:</strong> R$ ${Number(v.abatimentoTroca || 0).toFixed(2)}</p>
               ${v.aparelhoTroca ? `<p style="margin: 0;"><strong>Item na Troca:</strong> ${v.aparelhoTroca}</p>` : ''}
+              ${v.houveTrocaPecas ? `<p style="margin: 0;"><strong>Troca de peças:</strong> ${v.trocaPecasDescricao || 'Sim'}</p>` : ''}
             </div>
             <div style="background: #ecfdf5; padding: 10px 12px; border-radius: 8px; border: 1px solid #a7f3d0; text-align: right;">
               <span style="font-size: 11px; color: #065f46; display: block;">VALOR TOTAL LÍQUIDO</span>
@@ -5672,6 +5684,58 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       `;
 
       executePrintHtml(notaHtml);
+    }
+
+    function preencherVendaParaEdicao(v) {
+      const cli = db.clientes.find(c => c.id === v.clienteId);
+      if (cli) { setPdvClienteMode('existente'); document.getElementById('venda-cliente').value = cli.id; }
+      document.getElementById('venda-tipo').value = v.tipo || 'Seminovo / Usado';
+      document.getElementById('venda-produto').value = v.produto || '';
+      document.getElementById('venda-serial').value = v.serial === 'N/I' ? '' : (v.serial || '');
+      document.getElementById('venda-aparelho-troca').value = v.aparelhoTroca || '';
+      document.getElementById('venda-houve-troca-pecas').checked = Boolean(v.houveTrocaPecas);
+      document.getElementById('venda-troca-pecas').value = v.trocaPecasDescricao || '';
+      document.getElementById('venda-obs').value = v.obs || '';
+      document.getElementById('venda-valor').value = Number(v.valorBruto || 0).toFixed(2);
+      document.getElementById('venda-troca').value = Number(v.abatimentoTroca || 0).toFixed(2);
+      document.getElementById('venda-pagamento').value = v.pagamento || 'PIX';
+      document.getElementById('venda-parcelas').value = v.parcelas || 'À vista';
+      document.getElementById('venda-garantia').value = v.garantia || '90 dias WB Networks';
+      editingVendaId = v.id;
+      document.getElementById('venda-cancelar-edicao')?.classList.remove('hidden');
+      navigate('vendas');
+      updatePdvPreview();
+      showToast(`Editando ${v.numeroNota}. Salve novamente antes de finalizar o pagamento.`);
+    }
+
+    function editarVenda(id) {
+      const venda = db.vendas.find(v => v.id === id);
+      if (!venda) return;
+      if (venda.pagamentoFinalizado) { showToast('Esta venda já foi finalizada e não pode mais ser alterada.', 'error'); return; }
+      preencherVendaParaEdicao(venda);
+    }
+
+    function cancelarEdicaoVenda() {
+      editingVendaId = null;
+      document.getElementById('venda-cancelar-edicao')?.classList.add('hidden');
+      document.getElementById('venda-form')?.reset();
+      setPdvClienteMode('novo');
+      document.getElementById('venda-garantia').value = '90 dias WB Networks';
+      document.getElementById('venda-parcelas').value = 'À vista';
+      updatePdvPreview();
+    }
+
+    function finalizarPagamentoVenda(id) {
+      const venda = db.vendas.find(v => v.id === id);
+      if (!venda || venda.pagamentoFinalizado) return;
+      if (!window.confirm(`Finalizar o pagamento da ${venda.numeroNota}? Depois disso a venda ficará bloqueada para edição.`)) return;
+      venda.pagamentoFinalizado = true;
+      venda.pagamentoFinalizadoEm = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+      venda.status = 'Pago / Finalizado';
+      registrarAuditoria('Pagamento de venda finalizado', 'Venda', venda.id, venda.numeroNota || '');
+      saveDatabase();
+      renderVendas();
+      showToast(`${venda.numeroNota} finalizada. A edição foi bloqueada.`, 'success');
     }
 
     document.getElementById('venda-form').addEventListener('submit', function(e) {
@@ -5706,6 +5770,30 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const nextId = db.vendas.length > 0 ? Math.max(...db.vendas.map(v => v.id)) + 1 : 1;
       const numeroNota = `NF-${APP_YEAR}-${String(nextId).padStart(4, '0')}`;
 
+      if (editingVendaId) {
+        const vendaExistente = db.vendas.find(v => v.id === editingVendaId);
+        if (!vendaExistente || vendaExistente.pagamentoFinalizado) { showToast('Esta venda já foi finalizada e não pode ser editada.', 'error'); return; }
+        Object.assign(vendaExistente, {
+          tipo: document.getElementById('venda-tipo').value,
+          produto: document.getElementById('venda-produto').value.trim(),
+          serial: (document.getElementById('venda-serial')?.value || '').trim() || 'N/I',
+          aparelhoTroca: (document.getElementById('venda-aparelho-troca')?.value || '').trim(),
+          houveTrocaPecas: document.getElementById('venda-houve-troca-pecas')?.checked || false,
+          trocaPecasDescricao: (document.getElementById('venda-troca-pecas')?.value || '').trim(),
+          obs: (document.getElementById('venda-obs')?.value || '').trim(),
+          parcelas: (document.getElementById('venda-parcelas')?.value || '').trim() || 'À vista',
+          valorBruto, abatimentoTroca: abatimento, valorLiquido,
+          pagamento: document.getElementById('venda-pagamento').value,
+          garantia: document.getElementById('venda-garantia').value.trim(),
+          atualizadoEm: new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+        });
+        saveDatabase();
+        cancelarEdicaoVenda();
+        renderVendas();
+        showToast(`${vendaExistente.numeroNota} atualizada. O pagamento ainda está pendente.`);
+        return;
+      }
+
       db.vendas.unshift({
         id: nextId,
         numeroNota,
@@ -5719,9 +5807,13 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         valorBruto,
         abatimentoTroca: abatimento,
         valorLiquido,
+        houveTrocaPecas: document.getElementById('venda-houve-troca-pecas')?.checked || false,
+        trocaPecasDescricao: (document.getElementById('venda-troca-pecas')?.value || '').trim(),
         pagamento: document.getElementById('venda-pagamento').value,
         garantia: document.getElementById('venda-garantia').value.trim(),
-        data: new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+        data: new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }),
+        pagamentoFinalizado: false,
+        status: 'Gerada / Pagamento pendente'
       });
 
       if (selectedCatalogSemiId) {
@@ -5750,6 +5842,8 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
     });
 
     function deleteVenda(id) {
+      const venda = db.vendas.find(v => v.id === id);
+      if (venda?.pagamentoFinalizado) { showToast('Venda finalizada: não é possível excluir.', 'error'); return; }
       db.vendas = db.vendas.filter(v => v.id !== id);
       saveDatabase();
       renderVendas();
