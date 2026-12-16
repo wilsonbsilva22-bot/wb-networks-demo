@@ -5732,7 +5732,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
 
     function preencherVendaParaEdicao(v) {
       const cli = db.clientes.find(c => c.id === v.clienteId);
-      if (cli) { setPdvClienteMode('existente'); document.getElementById('venda-cliente').value = cli.id; }
+      if (cli) { document.getElementById('venda-cliente').value = cli.id; }
       document.getElementById('venda-tipo').value = v.tipo || 'Seminovo / Usado';
       document.getElementById('venda-codigo').value = v.codigoInterno || '';
       document.getElementById('venda-produto').value = v.produto || '';
@@ -5754,6 +5754,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       editingVendaId = v.id;
       document.getElementById('venda-cancelar-edicao')?.classList.remove('hidden');
       navigate('vendas');
+      if (cli) { setPdvClienteMode('existente'); document.getElementById('venda-cliente').value = cli.id; }
       updatePdvPreview();
       showToast(`Editando ${v.numeroNota}. Salve novamente antes de finalizar o pagamento.`);
     }
