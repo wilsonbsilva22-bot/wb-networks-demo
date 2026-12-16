@@ -1288,6 +1288,13 @@
               </div>
             </div>
 
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 p-5 sm:p-6 pb-0">
+              <div class="rounded-2xl border border-blue-200 bg-blue-50/70 p-3"><span class="block text-[10px] font-black uppercase text-blue-700">Vendas hoje</span><strong id="pdv-kpi-vendas-hoje" class="mt-1 block text-xl font-black text-[#084B9A]">R$ 0,00</strong><span id="pdv-kpi-vendas-qtd" class="text-[10px] text-blue-700">0 vendas</span></div>
+              <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-3"><span class="block text-[10px] font-black uppercase text-amber-700">Pagamento pendente</span><strong id="pdv-kpi-pendentes" class="mt-1 block text-xl font-black text-amber-700">0</strong><span class="text-[10px] text-amber-700">vendas editáveis</span></div>
+              <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3"><span class="block text-[10px] font-black uppercase text-emerald-700">Garantias ativas</span><strong id="pdv-kpi-garantias" class="mt-1 block text-xl font-black text-emerald-700">0</strong><span class="text-[10px] text-emerald-700">após pagamento confirmado</span></div>
+              <div class="rounded-2xl border border-violet-200 bg-violet-50/70 p-3"><span class="block text-[10px] font-black uppercase text-violet-700">Trocas registradas</span><strong id="pdv-kpi-trocas" class="mt-1 block text-xl font-black text-violet-700">0</strong><span class="text-[10px] text-violet-700">peças ou aparelhos</span></div>
+            </div>
+
             <div class="p-5 sm:p-6 space-y-6">
               <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
@@ -1350,7 +1357,11 @@
                   <span class="text-[11px] font-semibold text-[#084B9A]">Dica: clique em "Lançar Venda" no catálogo logo abaixo para preencher automaticamente.</span>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Código interno</label>
+                    <input type="text" id="venda-codigo" placeholder="Ex: CEL-0001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold" />
+                  </div>
                   <div>
                     <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Categoria / Tipo</label>
                     <select id="venda-tipo" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
@@ -1370,6 +1381,14 @@
                     <input type="text" id="venda-serial" placeholder="Ex: 35678910111213 ou SN-001"
                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-[#084B9A]" />
                   </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 rounded-xl border border-blue-100 bg-white/70 p-3">
+                  <div><label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Marca</label><input type="text" id="venda-marca" placeholder="Apple, Samsung, Dell" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" /></div>
+                  <div><label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Modelo completo</label><input type="text" id="venda-modelo" placeholder="Modelo / configuração" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" /></div>
+                  <div><label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Cor</label><input type="text" id="venda-cor" placeholder="Preto, azul..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" /></div>
+                  <div><label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Armazenamento / RAM</label><input type="text" id="venda-armazenamento" placeholder="128GB • 8GB RAM" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" /></div>
+                  <div><label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Acessórios</label><input type="text" id="venda-acessorios" placeholder="Caixa, cabo, carregador" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" /></div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -5538,6 +5557,28 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       showToast(`"${item.modelo}" carregado na nota de venda!`);
     }
 
+    function calcularDiasGarantiaPdv(texto) {
+      const valor = Number((String(texto || '').match(/(\d+)/) || [])[1]);
+      return Number.isFinite(valor) && valor > 0 ? valor : 90;
+    }
+
+    function atualizarResumoPdv() {
+      const vendas = db.vendas || [];
+      const hoje = new Date().toLocaleDateString('pt-BR');
+      const hojeVendas = vendas.filter(v => String(v.data || '').startsWith(hoje));
+      const totalHoje = hojeVendas.reduce((sum, v) => sum + Number(v.valorLiquido || 0), 0);
+      const pendentes = vendas.filter(v => !v.pagamentoFinalizado).length;
+      const agora = Date.now();
+      const garantias = vendas.filter(v => v.pagamentoFinalizado && v.garantiaFim && new Date(v.garantiaFim).getTime() >= agora).length;
+      const trocas = vendas.filter(v => v.houveTrocaPecas || v.aparelhoTroca || Number(v.abatimentoTroca || 0) > 0).length;
+      const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+      set('pdv-kpi-vendas-hoje', `R$ ${totalHoje.toFixed(2).replace('.', ',')}`);
+      set('pdv-kpi-vendas-qtd', `${hojeVendas.length} venda${hojeVendas.length === 1 ? '' : 's'}`);
+      set('pdv-kpi-pendentes', pendentes);
+      set('pdv-kpi-garantias', garantias);
+      set('pdv-kpi-trocas', trocas);
+    }
+
     function renderVendas() {
       const disponiveis = db.seminovos.filter(s => s.status !== 'Vendido' && Number(s.qtd) > 0);
       document.getElementById('catalogo-venda-count').textContent = `${disponiveis.length} disponíveis`;
@@ -5572,6 +5613,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const totalVendas = db.vendas.reduce((acc, v) => acc + Number(v.valorLiquido || 0), 0);
       document.getElementById('vendas-total-valor').textContent = `R$ ${totalVendas.toFixed(2)}`;
       document.getElementById('vendas-count').textContent = `${db.vendas.length} vendas`;
+      atualizarResumoPdv();
 
       document.getElementById('vendas-table-body').innerHTML = db.vendas.map(v => {
         const cli = db.clientes.find(c => c.id === v.clienteId);
@@ -5583,7 +5625,8 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
                 <span class="px-2 py-0.5 rounded bg-orange-50 text-[#F37021] text-[10px] font-bold">${v.tipo}</span>
               </div>
               <p class="font-bold text-slate-800 text-xs mt-1">${v.produto}</p>
-              <span class="text-[11px] text-slate-400">Série/IMEI: ${v.serial || 'N/I'} • ${v.data}</span>
+              <span class="text-[11px] text-slate-400">${v.codigoInterno ? `${v.codigoInterno} • ` : ''}${v.marca || ''}${v.modelo ? ` ${v.modelo}` : ''}${v.cor ? ` • ${v.cor}` : ''}</span>
+              <span class="block text-[11px] text-slate-400">Série/IMEI: ${v.serial || 'N/I'} • ${v.data}</span>
             </td>
             <td class="py-3 px-4 text-xs">
               <p class="font-bold text-slate-800">${cli ? cli.nome : '-'}</p>
@@ -5592,6 +5635,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
             <td class="py-3 px-4 text-xs text-slate-600">
               <span class="block font-bold">${v.pagamento} (${v.parcelas || 'À vista'})</span>
               <span class="text-[11px] text-slate-400">Garantia: ${v.garantia}</span>
+              <span class="block text-[10px] ${v.garantiaFim ? 'text-emerald-700' : 'text-slate-400'}">${v.garantiaFim ? `Válida até ${new Date(v.garantiaFim).toLocaleDateString('pt-BR')}` : 'Garantia inicia após pagamento'}</span>
               <span class="block text-[10px] font-bold ${v.pagamentoFinalizado ? 'text-emerald-700' : 'text-amber-700'}">${v.pagamentoFinalizado ? `Pagamento finalizado em ${v.pagamentoFinalizadoEm || ''}` : 'Pagamento pendente — venda editável'}</span>
             </td>
             <td class="py-3 px-4 text-xs font-black text-emerald-700">R$ ${Number(v.valorLiquido).toFixed(2)}</td>
@@ -5690,7 +5734,13 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const cli = db.clientes.find(c => c.id === v.clienteId);
       if (cli) { setPdvClienteMode('existente'); document.getElementById('venda-cliente').value = cli.id; }
       document.getElementById('venda-tipo').value = v.tipo || 'Seminovo / Usado';
+      document.getElementById('venda-codigo').value = v.codigoInterno || '';
       document.getElementById('venda-produto').value = v.produto || '';
+      document.getElementById('venda-marca').value = v.marca || '';
+      document.getElementById('venda-modelo').value = v.modelo || '';
+      document.getElementById('venda-cor').value = v.cor || '';
+      document.getElementById('venda-armazenamento').value = v.armazenamento || '';
+      document.getElementById('venda-acessorios').value = v.acessorios || '';
       document.getElementById('venda-serial').value = v.serial === 'N/I' ? '' : (v.serial || '');
       document.getElementById('venda-aparelho-troca').value = v.aparelhoTroca || '';
       document.getElementById('venda-houve-troca-pecas').checked = Boolean(v.houveTrocaPecas);
@@ -5732,6 +5782,9 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       venda.pagamentoFinalizado = true;
       venda.pagamentoFinalizadoEm = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
       venda.status = 'Pago / Finalizado';
+      venda.garantiaLegalDias = 90;
+      venda.garantiaInicio = new Date().toISOString();
+      venda.garantiaFim = new Date(Date.now() + calcularDiasGarantiaPdv(venda.garantia) * 86400000).toISOString();
       registrarAuditoria('Pagamento de venda finalizado', 'Venda', venda.id, venda.numeroNota || '');
       saveDatabase();
       renderVendas();
@@ -5775,7 +5828,13 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         if (!vendaExistente || vendaExistente.pagamentoFinalizado) { showToast('Esta venda já foi finalizada e não pode ser editada.', 'error'); return; }
         Object.assign(vendaExistente, {
           tipo: document.getElementById('venda-tipo').value,
+          codigoInterno: (document.getElementById('venda-codigo')?.value || '').trim(),
           produto: document.getElementById('venda-produto').value.trim(),
+          marca: (document.getElementById('venda-marca')?.value || '').trim(),
+          modelo: (document.getElementById('venda-modelo')?.value || '').trim(),
+          cor: (document.getElementById('venda-cor')?.value || '').trim(),
+          armazenamento: (document.getElementById('venda-armazenamento')?.value || '').trim(),
+          acessorios: (document.getElementById('venda-acessorios')?.value || '').trim(),
           serial: (document.getElementById('venda-serial')?.value || '').trim() || 'N/I',
           aparelhoTroca: (document.getElementById('venda-aparelho-troca')?.value || '').trim(),
           houveTrocaPecas: document.getElementById('venda-houve-troca-pecas')?.checked || false,
@@ -5785,6 +5844,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
           valorBruto, abatimentoTroca: abatimento, valorLiquido,
           pagamento: document.getElementById('venda-pagamento').value,
           garantia: document.getElementById('venda-garantia').value.trim(),
+          garantiaLegalDias: vendaExistente.garantiaLegalDias || 90,
           atualizadoEm: new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
         });
         saveDatabase();
@@ -5798,7 +5858,13 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         id: nextId,
         numeroNota,
         tipo: document.getElementById('venda-tipo').value,
+        codigoInterno: (document.getElementById('venda-codigo')?.value || '').trim(),
         produto: document.getElementById('venda-produto').value.trim(),
+        marca: (document.getElementById('venda-marca')?.value || '').trim(),
+        modelo: (document.getElementById('venda-modelo')?.value || '').trim(),
+        cor: (document.getElementById('venda-cor')?.value || '').trim(),
+        armazenamento: (document.getElementById('venda-armazenamento')?.value || '').trim(),
+        acessorios: (document.getElementById('venda-acessorios')?.value || '').trim(),
         serial: (document.getElementById('venda-serial')?.value || '').trim() || 'N/I',
         aparelhoTroca: (document.getElementById('venda-aparelho-troca')?.value || '').trim(),
         obs: (document.getElementById('venda-obs')?.value || '').trim(),
@@ -5811,6 +5877,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         trocaPecasDescricao: (document.getElementById('venda-troca-pecas')?.value || '').trim(),
         pagamento: document.getElementById('venda-pagamento').value,
         garantia: document.getElementById('venda-garantia').value.trim(),
+        garantiaLegalDias: 90,
         data: new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }),
         pagamentoFinalizado: false,
         status: 'Gerada / Pagamento pendente'
