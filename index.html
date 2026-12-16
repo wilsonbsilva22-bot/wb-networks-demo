@@ -5691,6 +5691,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const v = db.vendas.find(item => item.id === vendaId);
       if (!v) return;
       const cli = db.clientes.find(c => c.id === v.clienteId);
+      const formatarValorNota = value => Number(value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
       const notaHtml = `
         <div style="border: 2px solid #052B5C; border-radius: 12px; padding: 20px; font-family: Inter, sans-serif; color: #1e293b; max-width: 780px; margin: 0 auto;">
@@ -5731,7 +5732,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
                 <td style="padding: 8px;">${v.tipo}</td>
                 <td style="padding: 8px;"><strong>${v.produto}</strong></td>
                 <td style="padding: 8px;">${v.serial || 'N/I'}</td>
-                <td style="padding: 8px; text-align: right; font-weight: 700;">R$ ${Number(v.valorBruto || v.valorLiquido || 0).toFixed(2)}</td>
+                <td style="padding: 8px; text-align: right; font-weight: 700;">R$ ${formatarValorNota(v.valorBruto || v.valorLiquido || 0)}</td>
               </tr>
             </tbody>
           </table>
@@ -5739,13 +5740,13 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 12px; margin-bottom: 14px;">
             <div style="background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
               <p style="margin: 0 0 4px 0;"><strong>Forma de Pagamento:</strong> ${v.pagamento} (${v.parcelas || 'À vista'})</p>
-              <p style="margin: 0 0 4px 0;"><strong>Abatimento por Troca:</strong> R$ ${Number(v.abatimentoTroca || 0).toFixed(2)}</p>
+              <p style="margin: 0 0 4px 0;"><strong>Abatimento por Troca:</strong> R$ ${formatarValorNota(v.abatimentoTroca || 0)}</p>
               ${v.aparelhoTroca ? `<p style="margin: 0;"><strong>Item na Troca:</strong> ${v.aparelhoTroca}</p>` : ''}
               ${v.houveTrocaPecas ? `<p style="margin: 0;"><strong>Troca de peças:</strong> ${v.trocaPecasDescricao || 'Sim'}</p>` : ''}
             </div>
             <div style="background: #ecfdf5; padding: 10px 12px; border-radius: 8px; border: 1px solid #a7f3d0; text-align: right;">
               <span style="font-size: 11px; color: #065f46; display: block;">VALOR TOTAL LÍQUIDO</span>
-              <strong style="font-size: 20px; color: #047857;">R$ ${Number(v.valorLiquido || 0).toFixed(2)}</strong>
+              <strong style="font-size: 20px; color: #047857;">R$ ${formatarValorNota(v.valorLiquido || 0)}</strong>
               <span style="font-size: 11px; color: #065f46; display: block; margin-top: 4px;">Garantia: <strong>${v.garantia || '90 dias WB Networks'}</strong></span>
             </div>
           </div>
