@@ -37,6 +37,7 @@
     /* Dashboard executivo: visual compacto, hierarquia clara e ação rápida */
     #sidebar { background: #0B1530; }
     #view-dashboard { max-width: 1480px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 286px; grid-template-areas: "flow flow" "kpis kpis" "table charts" "filters charts" "retirada retirada" "portal portal" "shortcuts shortcuts"; gap: 14px; }
+    #view-dashboard.hidden { display: none !important; }
     #view-dashboard > * { margin-top: 0 !important; }
     #view-dashboard .dashboard-flow { grid-area: flow; }
     #view-dashboard .dashboard-kpis { grid-area: kpis; }
