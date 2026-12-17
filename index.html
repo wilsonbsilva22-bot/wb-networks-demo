@@ -1110,12 +1110,17 @@
                 </div>
                 <div>
                   <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Valor Pago na Compra (Unid. R$) *</label>
-                  <input type="number" step="0.01" id="rev-custo" required oninput="calcRevendaCompraPreview()" placeholder="0.00"
+                  <input type="text" inputmode="decimal" id="rev-custo" required oninput="formatarMoedaPdvCampo(this); calcRevendaCompraPreview()" onblur="formatarMoedaPdvCampo(this, true)" placeholder="0,00"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:ring-2 focus:ring-[#F37021]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Custos adicionais (Unid. R$)</label>
+                  <input type="text" inputmode="decimal" id="rev-custos-adicionais" value="0,00" oninput="formatarMoedaPdvCampo(this); calcRevendaCompraPreview()" onblur="formatarMoedaPdvCampo(this, true)" placeholder="0,00"
                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:ring-2 focus:ring-[#F37021]" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Valor de Revenda (Unid. R$) *</label>
-                  <input type="number" step="0.01" id="rev-preco" required oninput="calcRevendaCompraPreview()" placeholder="0.00"
+                  <input type="text" inputmode="decimal" id="rev-preco" required oninput="formatarMoedaPdvCampo(this); calcRevendaCompraPreview()" onblur="formatarMoedaPdvCampo(this, true)" placeholder="0,00"
                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-emerald-700 outline-none focus:ring-2 focus:ring-[#F37021]" />
                 </div>
               </div>
@@ -1128,9 +1133,15 @@
               </div>
               <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"><div><span class="text-[10px] font-black uppercase tracking-wide text-[#052B5C]">Identificação detalhada do equipamento</span><p class="text-[11px] text-slate-500">Selecione categoria, marca, modelo, armazenamento e cor para manter o estoque padronizado.</p></div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"><select id="rev-categoria" onchange="alterarCatalogoCelularRevenda()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"><option>Celular</option><option>Notebook</option><option>PC Desktop</option><option>Periférico</option><option>Peça / Componente</option></select><select id="rev-marca" onchange="alterarCatalogoCelularRevenda()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs"><option value="Apple">Apple</option><option value="Samsung">Samsung</option><option value="Motorola">Motorola</option><option value="Xiaomi">Xiaomi / Redmi</option><option value="Huawei">Huawei</option><option value="Realme">Realme</option><option value="Oppo">Oppo</option><option value="Vivo">Vivo</option><option value="Google">Google Pixel</option><option value="Nokia">Nokia</option><option value="LG">LG</option><option value="Asus">ASUS</option><option value="Lenovo">Lenovo</option><option value="Dell">Dell</option><option value="HP">HP</option><option value="Acer">Acer</option><option value="Positivo">Positivo</option><option value="Sony">Sony / PlayStation</option><option value="Microsoft">Microsoft / Xbox</option><option value="Nintendo">Nintendo</option><option value="Outra">Outra marca</option></select><select id="rev-modelo-detalhado" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs"></select><select id="rev-capacidade" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs"><option>Sem armazenamento</option><option>32 GB</option><option>64 GB</option><option>128 GB</option><option>256 GB</option><option>512 GB</option><option>1 TB</option><option>2 TB</option><option>4 TB</option><option>Outro</option></select><select id="rev-cor" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs"><option>Preto</option><option>Branco</option><option>Azul</option><option>Verde</option><option>Amarelo</option><option>Vermelho</option><option>Roxo</option><option>Rosa</option><option>Dourado</option><option>Prata</option><option>Cinza</option><option>Grafite</option><option>Titânio Natural</option><option>Titânio Azul</option><option>Titânio Branco</option><option>Titânio Preto</option><option>Space Gray</option><option>Midnight</option><option>Outra cor</option></select></div><input type="hidden" id="rev-cor-capacidade" value="" /><div class="grid grid-cols-1 sm:grid-cols-3 gap-3"><input type="text" id="rev-serial-detalhado" placeholder="Número de série" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono" /><input type="text" id="rev-imei1" placeholder="IMEI 1 (obrigatório em celular)" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono" /><input type="text" id="rev-imei2" placeholder="IMEI 2 (se houver)" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono" /></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><select id="rev-destino" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"><option>Revenda direta</option><option>Uso interno da empresa</option><option>Desmonte / Peças</option><option>Manutenção antes de vender</option></select><select id="rev-forma-pagamento" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold"><option>PIX</option><option>Dinheiro</option><option>Transferência</option><option>Cartão</option><option>Outro</option></select></div></div>
               <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-3"><div><span class="text-[10px] font-black uppercase tracking-wide text-amber-900">Checklist de estado e funcionamento</span><p class="text-[11px] text-slate-600">Marque somente o que foi testado no recebimento.</p></div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[11px] text-slate-700"><label><input type="checkbox" id="rev-check-liga" class="mr-1" /> Liga e dá vídeo</label><label><input type="checkbox" id="rev-check-tela" class="mr-1" /> Tela sem trincos/manchas</label><label><input type="checkbox" id="rev-check-bateria" class="mr-1" /> Bateria segura carga</label><label><input type="checkbox" id="rev-check-camera" class="mr-1" /> Câmeras, áudio e microfone</label><label><input type="checkbox" id="rev-check-conexoes" class="mr-1" /> Wi-Fi, Bluetooth e entradas</label><label><input type="checkbox" id="rev-check-contas" class="mr-1" /> Sem contas/senhas vinculadas</label></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><input type="text" id="rev-saude-bateria" placeholder="Saúde da bateria (%)" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs" /><input type="text" id="rev-acessorios" placeholder="Acessórios inclusos" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs" /></div><textarea id="rev-observacoes-estado" rows="2" placeholder="Riscos, amassados, defeitos ou outras observações" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs"></textarea><label class="flex items-center gap-2 text-xs font-bold text-amber-900"><input type="checkbox" id="rev-termo-procedencia" /> Vendedor declarou ser o legítimo proprietário e a origem lícita do bem</label></div>
-              <div class="p-3 rounded-xl bg-orange-50/70 border border-orange-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span>Valor gerado no estoque (Custo Total): <strong id="rev-custo-gerado" class="text-[#052B5C] font-black">R$ 0,00</strong></span>
-                <span>Potencial de Revenda: <strong id="rev-venda-gerado" class="text-emerald-700 font-black">R$ 0,00</strong></span>
+              <div class="rounded-xl bg-orange-50/70 border border-orange-200 p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] font-black uppercase tracking-wide text-orange-900">Resumo financeiro automático</span><span class="text-[10px] text-orange-800">A margem é calculada sobre o preço de venda.</span></div>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+                  <div><span class="block text-[10px] uppercase font-bold text-slate-500">Custo total un.</span><strong id="rev-custo-total-gerado" class="text-[#052B5C] font-black">R$ 0,00</strong></div>
+                  <div><span class="block text-[10px] uppercase font-bold text-slate-500">Lucro por unidade</span><strong id="rev-lucro-unit-gerado" class="text-emerald-700 font-black">R$ 0,00</strong></div>
+                  <div><span class="block text-[10px] uppercase font-bold text-slate-500">Margem sobre venda</span><strong id="rev-margem-gerada" class="text-[#084B9A] font-black">0,0%</strong></div>
+                  <div><span class="block text-[10px] uppercase font-bold text-slate-500">Lucro do lote</span><strong id="rev-lucro-lote-gerado" class="text-emerald-700 font-black">R$ 0,00</strong></div>
+                  <div><span class="block text-[10px] uppercase font-bold text-slate-500">Preço mínimo sem prejuízo</span><strong id="rev-preco-minimo-gerado" class="text-amber-700 font-black">R$ 0,00</strong></div>
+                </div>
               </div>
 
               <div class="flex justify-end">
@@ -1140,15 +1151,15 @@
               </div>
             </form>
 
-          <form id="semi-form" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+          <form id="semi-form" class="hidden bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
             <div class="border-b border-slate-100 pb-3">
               <h3 class="text-base font-black text-[#052B5C]">Cadastrar Produto Novo ou Usado (Entrada para Estoque e Venda)</h3>
               <p class="text-xs text-slate-500">Ao salvar, o produto entra automaticamente no Estoque e aparece na área de Vendas com o valor pago e o preço ao cliente.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div class="md:col-span-2">
-                <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Aparelho (Marca / Modelo / Capacidade) *</label>
+              <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Aparelho (Marca / Modelo / Capacidade) *</label>
                 <input type="text" id="semi-modelo" required placeholder="Ex: iPhone 13 128GB Meia-Noite (Saúde Bateria 89%)"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 outline-none" />
               </div>
@@ -5029,12 +5040,20 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
 
     function calcRevendaCompraPreview() {
       const qtd = Math.max(0, Number(document.getElementById('rev-qtd')?.value || 0));
-      const custo = Math.max(0, parseFloat(document.getElementById('rev-custo')?.value || 0) || 0);
-      const preco = Math.max(0, parseFloat(document.getElementById('rev-preco')?.value || 0) || 0);
-      const cEl = document.getElementById('rev-custo-gerado');
-      const vEl = document.getElementById('rev-venda-gerado');
-      if (cEl) cEl.textContent = `R$ ${(qtd * custo).toFixed(2)}`;
-      if (vEl) vEl.textContent = `R$ ${(qtd * preco).toFixed(2)}`;
+      const custoAquisicao = Math.max(0, moedaPdvParaNumero(document.getElementById('rev-custo')?.value || 0));
+      const custosAdicionais = Math.max(0, moedaPdvParaNumero(document.getElementById('rev-custos-adicionais')?.value || 0));
+      const preco = Math.max(0, moedaPdvParaNumero(document.getElementById('rev-preco')?.value || 0));
+      const custoTotal = custoAquisicao + custosAdicionais;
+      const lucroUnitario = preco - custoTotal;
+      const margemPct = preco > 0 ? (lucroUnitario / preco) * 100 : 0;
+      const fmt = value => `R$ ${Number(value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+      set('rev-custo-total-gerado', fmt(custoTotal));
+      set('rev-lucro-unit-gerado', fmt(lucroUnitario));
+      set('rev-margem-gerada', `${margemPct.toFixed(1).replace('.', ',')}%`);
+      set('rev-lucro-lote-gerado', fmt(lucroUnitario * qtd));
+      set('rev-preco-minimo-gerado', fmt(custoTotal));
+      document.getElementById('rev-lucro-unit-gerado')?.classList.toggle('text-rose-700', lucroUnitario < 0);
     }
 
     function selecionarItemEstoqueParaValores(tipo, id) {
@@ -5338,9 +5357,14 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       if (serieInformado && seriesExistentes.includes(serieInformado.toLowerCase())) { showToast('Este número de série já está cadastrado em outro equipamento.', 'error'); return; }
       const qtd = Math.max(1, Number(document.getElementById('rev-qtd').value || 1));
       const vendedorNome = document.getElementById('rev-vendedor').value.trim();
-      const valorCompra = parseFloat(document.getElementById('rev-custo').value || 0);
-      const valorVenda = parseFloat(document.getElementById('rev-preco').value || 0);
-      const margemPct = valorCompra > 0 ? ((valorVenda - valorCompra) / valorCompra) * 100 : 0;
+      const valorCompra = moedaPdvParaNumero(document.getElementById('rev-custo').value || 0);
+      const custosAdicionais = moedaPdvParaNumero(document.getElementById('rev-custos-adicionais')?.value || 0);
+      const custoTotal = valorCompra + custosAdicionais;
+      const valorVenda = moedaPdvParaNumero(document.getElementById('rev-preco').value || 0);
+      const lucroUnitario = valorVenda - custoTotal;
+      const margemPct = valorVenda > 0 ? (lucroUnitario / valorVenda) * 100 : 0;
+      if (valorVenda <= 0) { showToast('Informe um preço de venda maior que zero.', 'error'); return; }
+      if (valorVenda < custoTotal) { showToast(`Preço de venda abaixo do custo total (${custoTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}). Ajuste o valor para evitar prejuízo.`, 'error'); return; }
       const arquivo = id => document.getElementById(id)?.files?.[0]?.name || '';
 
       const novoAparelho = {
@@ -5374,8 +5398,13 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         observacoesEstado: document.getElementById('rev-observacoes-estado')?.value.trim() || '',
         termoProcedencia: Boolean(document.getElementById('rev-termo-procedencia')?.checked),
         valorCompra,
+        custosAdicionais,
+        custoTotal,
         valorVenda,
+        lucroUnitario,
+        lucroTotal: lucroUnitario * qtd,
         margemPct: Number(margemPct.toFixed(1)),
+        markupPct: custoTotal > 0 ? Number(((lucroUnitario / custoTotal) * 100).toFixed(1)) : 0,
         passouReparo: false,
         reparoDesc: '',
         foiTroca: false,
@@ -5393,7 +5422,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         categoria: condicao === 'PC Gamer / Setup' ? 'Notebooks & PCs' : 'Celulares (Tela/Bateria)',
         qtd,
         minimo: 1,
-        custo: valorCompra,
+        custo: custoTotal,
         preco: valorVenda
       });
 
@@ -5401,6 +5430,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       saveDatabase();
       this.reset();
       document.getElementById('rev-qtd').value = '1';
+      document.getElementById('rev-custos-adicionais').value = '0,00';
       calcRevendaCompraPreview();
       renderSeminovos();
       renderEstoque();
@@ -5518,13 +5548,14 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const agora = Date.now();
       const inicio = periodo === 'day' ? new Date(new Date().setHours(0, 0, 0, 0)).getTime() : periodo === 'week' ? agora - 7 * 24 * 60 * 60 * 1000 : 0;
       const itens = (db.seminovos || []).filter(s => { const data = Date.parse(s.dataCompra || s.dataCadastro || ''); return periodo === 'all' || (data && data >= inicio); });
-      const investimento = itens.reduce((sum, s) => sum + Number(s.valorCompra || 0) * Number(s.qtd || 1), 0);
+      const investimento = itens.reduce((sum, s) => sum + Number(s.custoTotal ?? s.valorCompra ?? 0) * Number(s.qtd || 1), 0);
       const venda = itens.reduce((sum, s) => sum + Number(s.valorVenda || 0) * Number(s.qtd || 1), 0);
       const lucro = venda - investimento;
       const semDoc = itens.filter(s => !s.documentos?.vendedor || !s.documentos?.notaOrigem || !s.termoProcedencia).length;
-      const cards = [['Itens comprados', itens.length, 'text-[#084B9A]'], ['Investimento', `R$ ${investimento.toFixed(2)}`, 'text-slate-800'], ['Venda projetada', `R$ ${venda.toFixed(2)}`, 'text-emerald-700'], ['Lucro estimado', `R$ ${lucro.toFixed(2)}`, lucro >= 0 ? 'text-emerald-700' : 'text-rose-700'], ['Pendências', semDoc, semDoc ? 'text-amber-700' : 'text-emerald-700']];
+      const fmtResumo = value => `R$ ${Number(value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const cards = [['Itens comprados', itens.length, 'text-[#084B9A]'], ['Investimento', fmtResumo(investimento), 'text-slate-800'], ['Venda projetada', fmtResumo(venda), 'text-emerald-700'], ['Lucro estimado', fmtResumo(lucro), lucro >= 0 ? 'text-emerald-700' : 'text-rose-700'], ['Pendências', semDoc, semDoc ? 'text-amber-700' : 'text-emerald-700']];
       kpiEl.innerHTML = cards.map(([label, value, color]) => `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><span class="block text-[10px] font-black uppercase text-slate-500">${label}</span><strong class="block mt-1 text-lg font-black ${color}">${value}</strong></div>`).join('');
-      detalhesEl.innerHTML = itens.length ? `<strong>Itens do período:</strong> ${itens.map(s => `${s.modelo} — R$ ${Number(s.valorCompra || 0).toFixed(2)} — ${s.formaPagamentoCompra || 'forma não informada'}${s.documentos?.notaOrigem ? '' : ' • sem NF de origem'}`).join(' | ')}` : 'Nenhuma compra registrada no período selecionado.';
+      detalhesEl.innerHTML = itens.length ? `<strong>Itens do período:</strong> ${itens.map(s => `${s.modelo} — custo ${fmtResumo(s.custoTotal ?? s.valorCompra ?? 0)} — margem ${Number(s.margemPct || 0).toFixed(1).replace('.', ',')}% — ${s.formaPagamentoCompra || 'forma não informada'}${s.documentos?.notaOrigem ? '' : ' • sem NF de origem'}`).join(' | ')}` : 'Nenhuma compra registrada no período selecionado.';
     }
 
     function renderSeminovos() {
