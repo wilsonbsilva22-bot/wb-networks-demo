@@ -706,7 +706,7 @@
               </div>
               <div>
                 <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Prévia / Valor Estimado (R$)</label>
-                <input type="number" step="0.01" id="os-valor" value="0"
+                <input type="text" inputmode="decimal" id="os-valor" value="0,00" oninput="formatarMoedaPdvCampo(this)" onblur="formatarMoedaPdvCampo(this, true)"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:ring-2 focus:ring-[#084B9A]" />
               </div>
             </div>
@@ -980,12 +980,12 @@
                 </div>
                 <div>
                   <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Valor Pago na Compra (Unid. R$) *</label>
-                  <input type="number" step="0.01" id="est-custo" value="120" required oninput="calcPecaCompraPreview()"
+                  <input type="text" inputmode="decimal" id="est-custo" value="120,00" required oninput="formatarMoedaPdvCampo(this); calcPecaCompraPreview()" onblur="formatarMoedaPdvCampo(this, true)"
                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:ring-2 focus:ring-[#084B9A]" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Valor de Venda / Repasse (Unid. R$) *</label>
-                  <input type="number" step="0.01" id="est-preco" value="250" required oninput="calcPecaCompraPreview()"
+                  <input type="text" inputmode="decimal" id="est-preco" value="250,00" required oninput="formatarMoedaPdvCampo(this); calcPecaCompraPreview()" onblur="formatarMoedaPdvCampo(this, true)"
                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-emerald-700 outline-none focus:ring-2 focus:ring-[#084B9A]" />
                 </div>
               </div>
@@ -1202,13 +1202,13 @@
               </div>
               <div>
                 <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Quanto a Loja Pagou (R$) *</label>
-                <input type="number" step="0.01" id="semi-valor-compra" required oninput="calcSemiMargem('compra')" placeholder="0.00"
+                <input type="text" inputmode="decimal" id="semi-valor-compra" required oninput="formatarMoedaPdvCampo(this); calcSemiMargem('compra')" onblur="formatarMoedaPdvCampo(this, true)" placeholder="0,00"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
               </div>
               <div>
                 <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Valor de Venda (R$) &amp; Margem (%)</label>
                 <div class="grid grid-cols-2 gap-2">
-                  <input type="number" step="0.01" id="semi-valor-venda" required oninput="calcSemiMargem('venda')" placeholder="Venda R$"
+                  <input type="text" inputmode="decimal" id="semi-valor-venda" required oninput="formatarMoedaPdvCampo(this); calcSemiMargem('venda')" onblur="formatarMoedaPdvCampo(this, true)" placeholder="Venda R$"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-emerald-700" />
                   <input type="number" step="0.1" id="semi-margem-pct" oninput="calcSemiMargem('pct')" placeholder="%"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-[#084B9A]" />
@@ -1855,7 +1855,7 @@
         </div>
         <div>
           <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Valor (R$)</label>
-          <input type="number" step="0.01" id="edit-os-valor" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <input type="text" inputmode="decimal" id="edit-os-valor" oninput="formatarMoedaPdvCampo(this)" onblur="formatarMoedaPdvCampo(this, true)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         </div>
       </div>
       <div>
@@ -4028,8 +4028,8 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                       <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Valor do Serviço / Mão de Obra (R$)</label>
-                      <input type="number" step="0.01" id="tec-val-serv-${o.id}" value="${valorServico.toFixed(2)}"
-                        oninput="recalcularTotalTecnicoCard(${o.id})"
+                      <input type="text" inputmode="decimal" id="tec-val-serv-${o.id}" value="${valorServico.toFixed(2).replace('.', ',')}"
+                        oninput="formatarMoedaPdvCampo(this); recalcularTotalTecnicoCard(${o.id})" onblur="formatarMoedaPdvCampo(this, true)"
                         class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-extrabold text-emerald-700" />
                     </div>
                     <div>
@@ -4067,7 +4067,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
                   </div>
                   <div id="tec-externa-box-${o.id}" class="${o.tipoLancamentoTecnico === 'peca_externa' ? '' : 'hidden'} p-3 rounded-xl border border-amber-200 bg-amber-50/70 space-y-2">
                     <div class="text-[11px] font-black uppercase text-amber-900">Peça externa / compra sob demanda</div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2"><input id="tec-externa-nome-${o.id}" placeholder="Nome da peça" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs" /><input id="tec-externa-qtd-${o.id}" type="number" min="1" value="1" placeholder="Qtd." class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs" /><input id="tec-externa-preco-${o.id}" type="number" min="0" step="0.01" placeholder="Valor unitário R$" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs" /></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2"><input id="tec-externa-nome-${o.id}" placeholder="Nome da peça" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs" /><input id="tec-externa-qtd-${o.id}" type="number" min="1" value="1" placeholder="Qtd." class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs" /><input id="tec-externa-preco-${o.id}" type="text" inputmode="decimal" oninput="formatarMoedaPdvCampo(this)" onblur="formatarMoedaPdvCampo(this, true)" placeholder="Valor unitário R$" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs" /></div>
                     <button type="button" onclick="adicionarPecaExternaNaOs(${o.id})" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold"><i class="fa-solid fa-cart-plus mr-1"></i> Adicionar sem movimentar estoque</button>
                     <p class="text-[10px] text-amber-800">Esta peça entra apenas no orçamento. Não reduz o estoque e não exige cadastro como peça interna.</p>
                   </div>
@@ -4197,7 +4197,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
     function recalcularTotalTecnicoCard(osId) {
       const os = db.ordens.find(o => o.id === osId);
       if (!os) return;
-      const valServ = parseFloat(document.getElementById(`tec-val-serv-${osId}`)?.value || 0) || 0;
+      const valServ = moedaPdvParaNumero(document.getElementById(`tec-val-serv-${osId}`)?.value || 0) || 0;
       const totalPecas = (os.pecasUsadas || []).reduce((acc, p) => acc + Number(p.preco || 0) * Number(p.qtd || 1), 0);
       const total = valServ + totalPecas;
       const inlineEl = document.getElementById(`tec-total-inline-${osId}`);
@@ -4232,7 +4232,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         });
       }
 
-      const valServInput = parseFloat(document.getElementById(`tec-val-serv-${osId}`)?.value || os.valorServico || 0) || 0;
+      const valServInput = moedaPdvParaNumero(document.getElementById(`tec-val-serv-${osId}`)?.value || os.valorServico || 0) || 0;
       os.valorServico = valServInput;
       const totalPecas = os.pecasUsadas.reduce((acc, p) => acc + Number(p.preco || 0) * Number(p.qtd || 1), 0);
       os.valor = valServInput + totalPecas;
@@ -4248,11 +4248,11 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const os = db.ordens.find(item => item.id === osId);
       const nome = (document.getElementById(`tec-externa-nome-${osId}`)?.value || '').trim();
       const qtd = Math.max(1, Number(document.getElementById(`tec-externa-qtd-${osId}`)?.value || 1));
-      const preco = Math.max(0, Number(document.getElementById(`tec-externa-preco-${osId}`)?.value || 0));
+      const preco = Math.max(0, moedaPdvParaNumero(document.getElementById(`tec-externa-preco-${osId}`)?.value || 0));
       if (!os || !nome || preco <= 0) { showToast('Informe o nome e o valor unitário da peça externa.', 'error'); return; }
       os.pecasUsadas = os.pecasUsadas || [];
       os.pecasUsadas.push({ nome, qtd, preco, custo: preco, externa: true, saidaEstoqueEfetuada: false, fornecedorExterno: true });
-      const valServ = parseFloat(document.getElementById(`tec-val-serv-${osId}`)?.value || os.valorServico || 0) || 0;
+      const valServ = moedaPdvParaNumero(document.getElementById(`tec-val-serv-${osId}`)?.value || os.valorServico || 0) || 0;
       os.valorServico = valServ;
       os.valor = valServ + os.pecasUsadas.reduce((sum, p) => sum + Number(p.preco || 0) * Number(p.qtd || 1), 0);
       saveDatabase(); renderAreaTecnico();
@@ -4303,7 +4303,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
           }
         }
       }
-      const valServInput = parseFloat(document.getElementById(`tec-val-serv-${osId}`)?.value || os.valorServico || 0) || 0;
+      const valServInput = moedaPdvParaNumero(document.getElementById(`tec-val-serv-${osId}`)?.value || os.valorServico || 0) || 0;
       os.valorServico = valServInput;
       const totalPecas = os.pecasUsadas.reduce((acc, p) => acc + Number(p.preco || 0) * Number(p.qtd || 1), 0);
       os.valor = valServInput + totalPecas;
@@ -4335,7 +4335,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const statusAnterior = os.situacao;
       const novoRespId = Number(document.getElementById(`tec-resp-${osId}`)?.value || os.responsavelId);
       let novaSit = overrideSituacao || document.getElementById(`tec-sit-${osId}`)?.value || os.situacao;
-      const valServ = parseFloat(document.getElementById(`tec-val-serv-${osId}`)?.value || os.valorServico || 0) || 0;
+      const valServ = moedaPdvParaNumero(document.getElementById(`tec-val-serv-${osId}`)?.value || os.valorServico || 0) || 0;
       const relatoAnalise = (document.getElementById(`tec-analise-${osId}`)?.value ?? os.relatoAnalise ?? '').trim();
       const servicoRealizado = (document.getElementById(`tec-servico-feito-${osId}`)?.value ?? os.servicoRealizado ?? '').trim();
       const tipoLancamento = document.getElementById(`tec-tipo-lancamento-${osId}`)?.value || os.tipoLancamentoTecnico || 'peca';
@@ -4652,7 +4652,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
                 <div id="pagamento-misto" class="pagamento-misto">
                   <strong style="font-size:12px; color:#052B5C;">Pagamento combinado</strong>
                   <span style="display:block; margin-top:3px; font-size:11px; color:#64748b;">Total da OS: R$ ${totalGeral.toFixed(2)}</span>
-                  <label>Valor pago em dinheiro (R$)<input id="valor-dinheiro-popup" type="number" min="0.01" max="${totalGeral.toFixed(2)}" step="0.01" placeholder="Ex.: 100,00" oninput="atualizarRestantePagamento()" /></label>
+                  <label>Valor pago em dinheiro (R$)<input id="valor-dinheiro-popup" type="text" inputmode="decimal" oninput="formatarMoedaPdvCampo(this); atualizarRestantePagamento()" onblur="formatarMoedaPdvCampo(this, true)" placeholder="Ex.: 100,00" /></label>
                   <label>Forma do restante<select id="forma-restante-popup"><option value="PIX">PIX</option><option value="Cartão de Crédito">Cartão de Crédito</option><option value="Cartão de Débito">Cartão de Débito</option></select></label>
                   <div id="restante-pagamento-popup" style="margin-top:8px; font-size:11px; font-weight:800; color:#084B9A;">Restante: R$ ${totalGeral.toFixed(2)}</div>
                 </div>
@@ -4681,7 +4681,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
 
               function atualizarRestantePagamento() {
                 const total = ${totalGeral.toFixed(2)};
-                const dinheiro = Number(document.getElementById('valor-dinheiro-popup')?.value || 0);
+                const dinheiro = moedaPdvParaNumero(document.getElementById('valor-dinheiro-popup')?.value || 0);
                 const restante = Math.max(0, total - dinheiro);
                 const el = document.getElementById('restante-pagamento-popup');
                 if (el) el.textContent = 'Restante: R$ ' + restante.toFixed(2);
@@ -4702,7 +4702,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
                 let detalhes = { formaPrincipal: formaSelecionada };
                 if (formaSelecionada === 'Dinheiro + outra forma') {
                   const total = ${totalGeral.toFixed(2)};
-                  const dinheiro = Number(document.getElementById('valor-dinheiro-popup')?.value || 0);
+                  const dinheiro = moedaPdvParaNumero(document.getElementById('valor-dinheiro-popup')?.value || 0);
                   const formaRestante = document.getElementById('forma-restante-popup')?.value || 'PIX';
                   const restante = total - dinheiro;
                   if (!Number.isFinite(dinheiro) || dinheiro <= 0 || restante <= 0) {
@@ -4849,7 +4849,8 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       document.getElementById('edit-os-orcamento-status').value = o.orcamentoStatus || 'Esperando Autorização do Cliente';
       document.getElementById('edit-os-garantia').value = o.garantia || '2 meses (WB Networks)';
       document.getElementById('edit-os-tempo').value = o.tempoReparo;
-      document.getElementById('edit-os-valor').value = o.valor || 0;
+      document.getElementById('edit-os-valor').value = Number(o.valor || 0).toFixed(2).replace('.', ',');
+      formatarMoedaPdvCampo(document.getElementById('edit-os-valor'), true);
       document.getElementById('edit-os-estado').value = o.estado;
       document.getElementById('edit-os-defeito').value = o.defeito;
       const clienteOs = db.clientes.find(c => Number(c.id) === Number(o.clienteId));
@@ -4872,7 +4873,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       o.orcamentoStatus = document.getElementById('edit-os-orcamento-status').value;
       o.garantia = document.getElementById('edit-os-garantia').value.trim();
       o.tempoReparo = document.getElementById('edit-os-tempo').value.trim();
-      o.valor = parseFloat(document.getElementById('edit-os-valor').value || 0);
+      o.valor = moedaPdvParaNumero(document.getElementById('edit-os-valor').value || 0);
       o.estado = document.getElementById('edit-os-estado').value.trim();
       o.defeito = document.getElementById('edit-os-defeito').value.trim();
       saveDatabase();
@@ -4980,7 +4981,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const tipoEquip = document.getElementById('os-tipo-equip')?.value || '';
       const marcaEquip = document.getElementById('os-marca-equip')?.value || '';
       const modeloEquip = (document.getElementById('os-modelo-equip')?.value || '').trim();
-      const valorInicial = parseFloat(document.getElementById('os-valor').value || 0);
+      const valorInicial = moedaPdvParaNumero(document.getElementById('os-valor').value || 0);
       const novoCodigo = `OS-${APP_YEAR}-${String(nextId).padStart(4, '0')}`;
 
       db.ordens.unshift({
@@ -5030,12 +5031,13 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
 
     function calcPecaCompraPreview() {
       const qtd = Math.max(0, Number(document.getElementById('est-qtd')?.value || 0));
-      const custo = Math.max(0, parseFloat(document.getElementById('est-custo')?.value || 0) || 0);
-      const preco = Math.max(0, parseFloat(document.getElementById('est-preco')?.value || 0) || 0);
+      const custo = Math.max(0, moedaPdvParaNumero(document.getElementById('est-custo')?.value || 0) || 0);
+      const preco = Math.max(0, moedaPdvParaNumero(document.getElementById('est-preco')?.value || 0) || 0);
       const cEl = document.getElementById('est-peca-custo-gerado');
       const vEl = document.getElementById('est-peca-venda-gerado');
-      if (cEl) cEl.textContent = `R$ ${(qtd * custo).toFixed(2)}`;
-      if (vEl) vEl.textContent = `R$ ${(qtd * preco).toFixed(2)}`;
+      const fmt = value => `R$ ${Number(value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      if (cEl) cEl.textContent = fmt(qtd * custo);
+      if (vEl) vEl.textContent = fmt(qtd * preco);
     }
 
     function calcRevendaCompraPreview() {
@@ -5256,8 +5258,8 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         fornecedor: (document.getElementById('est-fornecedor')?.value || '').trim(),
         qtd: Number(document.getElementById('est-qtd').value),
         minimo: Number(document.getElementById('est-min').value),
-        custo: parseFloat(document.getElementById('est-custo').value),
-        preco: parseFloat(document.getElementById('est-preco').value)
+        custo: moedaPdvParaNumero(document.getElementById('est-custo').value),
+        preco: moedaPdvParaNumero(document.getElementById('est-preco').value)
       };
       db.estoque.unshift(novaPeca);
       selectedEstoqueInspect = { tipo: 'peca', id: novaPeca.id };
@@ -5265,8 +5267,8 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       this.reset();
       document.getElementById('est-qtd').value = '5';
       document.getElementById('est-min').value = '2';
-      document.getElementById('est-custo').value = '120';
-      document.getElementById('est-preco').value = '250';
+      document.getElementById('est-custo').value = '120,00';
+      document.getElementById('est-preco').value = '250,00';
       calcPecaCompraPreview();
       renderEstoque();
       showToast('Peça comprada para a loja adicionada e valor do estoque atualizado!');
@@ -5448,20 +5450,21 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const pctEl = document.getElementById('semi-margem-pct');
       const lucroEl = document.getElementById('semi-lucro-preview');
 
-      const compra = parseFloat(compraEl.value || 0);
-      let venda = parseFloat(vendaEl.value || 0);
+      const compra = moedaPdvParaNumero(compraEl.value || 0);
+      let venda = moedaPdvParaNumero(vendaEl.value || 0);
       let pct = parseFloat(pctEl.value || 0);
 
       if (origin === 'pct' && compra > 0) {
         venda = compra * (1 + pct / 100);
-        vendaEl.value = venda.toFixed(2);
+        vendaEl.value = venda.toFixed(2).replace('.', ',');
+        formatarMoedaPdvCampo(vendaEl, true);
       } else if (compra > 0 && venda > 0) {
         pct = ((venda - compra) / compra) * 100;
         pctEl.value = pct.toFixed(1);
       }
 
       const lucro = venda - compra;
-      lucroEl.textContent = `R$ ${lucro.toFixed(2)}`;
+      lucroEl.textContent = `R$ ${lucro.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
     document.getElementById('semi-form').addEventListener('submit', function(e) {
@@ -5472,8 +5475,8 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const imei = document.getElementById('semi-imei').value.trim();
       const qtd = Math.max(1, Number(document.getElementById('semi-qtd').value || 1));
       const status = document.getElementById('semi-status').value;
-      const valorCompra = parseFloat(document.getElementById('semi-valor-compra').value || 0);
-      const valorVenda = parseFloat(document.getElementById('semi-valor-venda').value || 0);
+      const valorCompra = moedaPdvParaNumero(document.getElementById('semi-valor-compra').value || 0);
+      const valorVenda = moedaPdvParaNumero(document.getElementById('semi-valor-venda').value || 0);
       const margemPct = valorCompra > 0 ? ((valorVenda - valorCompra) / valorCompra) * 100 : 0;
       const arquivo = id => document.getElementById(id)?.files?.[0]?.name || '';
       const categoriaSemi = document.getElementById('semi-categoria')?.value || 'Celular';
