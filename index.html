@@ -5736,6 +5736,11 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
     }
 
     function deleteSemi(id) {
+      const vendasVinculadas = (db.vendas || []).filter(v => Number(v.semiId) === Number(id) || Number(v.estoqueId) === Number((db.estoque || []).find(e => Number(e.semiId) === Number(id))?.id));
+      if (vendasVinculadas.length) {
+        showToast('Este aparelho está vinculado ao histórico de vendas e não pode ser excluído. Use o fluxo de devolução para torná-lo disponível novamente.', 'error');
+        return;
+      }
       if (selectedEstoqueInspect && selectedEstoqueInspect.tipo === 'revenda' && selectedEstoqueInspect.id === id) {
         selectedEstoqueInspect = null;
       }
@@ -5788,7 +5793,31 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       set('pdv-kpi-trocas', trocas);
     }
 
+    function garantirProdutosDevolvidosDisponiveis() {
+      let alterado = false;
+      (db.vendas || []).filter(v => v.devolvida).forEach(venda => {
+        let semi = venda.semiId ? (db.seminovos || []).find(s => Number(s.id) === Number(venda.semiId)) : null;
+        let estoque = venda.estoqueId ? (db.estoque || []).find(e => Number(e.id) === Number(venda.estoqueId)) : null;
+        if (!semi && venda.semiId) {
+          semi = { id: Number(venda.semiId), dataCompra: new Date().toISOString(), condicao: venda.tipo || 'Seminovo / Usado', qtd: 1, modelo: venda.produto || 'Produto devolvido', imei: venda.serial || 'N/I', vendedorNome: 'Cadastro recuperado da devolução', categoria: 'Equipamento', marca: venda.marca || '', armazenamento: venda.armazenamento || '', cor: venda.cor || '', corCapacidade: [venda.armazenamento, venda.cor].filter(Boolean).join(' • '), valorCompra: Number(venda.valorCompra || 0), custoTotal: Number(venda.valorCompra || 0), valorVenda: Number(venda.valorBruto || venda.valorLiquido || 0), margemPct: 0, status: 'Pronto para Venda', recuperadoDevolucao: true };
+          db.seminovos.unshift(semi); alterado = true;
+        }
+        if (!semi) return;
+        semi.qtd = Math.max(1, Number(semi.qtd || 0));
+        semi.status = 'Pronto para Venda';
+        if (!estoque) {
+          const nextId = (db.estoque || []).length ? Math.max(...db.estoque.map(e => Number(e.id) || 0)) + 1 : 1;
+          estoque = { id: nextId, semiId: semi.id, nome: `${semi.modelo} [${semi.condicao || 'Seminovo'}]`, categoria: 'Aparelhos para Revenda', qtd: semi.qtd, minimo: 1, custo: Number(semi.custoTotal || semi.valorCompra || 0), preco: Number(semi.valorVenda || venda.valorLiquido || 0) };
+          db.estoque.unshift(estoque); venda.estoqueId = estoque.id; alterado = true;
+        } else if (Number(estoque.qtd || 0) < 1) { estoque.qtd = 1; alterado = true; }
+        if (Number(semi.qtd) !== Number(estoque.qtd)) { semi.qtd = Number(estoque.qtd); alterado = true; }
+      });
+      if (alterado) saveDatabase();
+      return alterado;
+    }
+
     function renderVendas() {
+      garantirProdutosDevolvidosDisponiveis();
       const disponiveis = db.seminovos.filter(s => s.status !== 'Vendido' && Number(s.qtd) > 0);
       document.getElementById('catalogo-venda-count').textContent = `${disponiveis.length} disponíveis`;
 
