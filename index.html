@@ -1132,6 +1132,7 @@
         <!-- VIEW 4: SEMINOVOS -->
         <section id="view-seminovos" class="hidden space-y-6 animate-view">
           <form id="revenda-equip-form" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+              <input type="hidden" id="rev-edit-id" value="" />
               <div class="border-b border-slate-100 pb-3">
                 <span class="px-2.5 py-0.5 rounded bg-orange-50 text-[#F37021] text-[10px] font-black uppercase">Entrada de Compra • Novos &amp; Seminovos</span>
                 <h3 class="text-base font-black text-[#052B5C] mt-1"><i class="fa-solid fa-mobile-screen-button text-[#F37021] mr-1.5"></i> Cadastrar Compra para Estoque e Venda</h3>
@@ -1203,8 +1204,9 @@
                 </div>
               </div>
 
-              <div class="flex justify-end">
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#F37021] hover:bg-[#D95D14] text-white text-xs font-extrabold cursor-pointer">
+              <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" id="rev-cancelar-edicao" onclick="cancelarEdicaoSeminovo()" class="hidden px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-xmark mr-1"></i> Cancelar edição</button>
+                <button type="submit" id="rev-submit-btn" class="px-5 py-2.5 rounded-xl bg-[#F37021] hover:bg-[#D95D14] text-white text-xs font-extrabold cursor-pointer">
                   <i class="fa-solid fa-plus mr-1"></i> Salvar Compra e Liberar para Venda
                 </button>
               </div>
@@ -5420,7 +5422,9 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
 
     document.getElementById('revenda-equip-form').addEventListener('submit', function(e) {
       e.preventDefault();
-      const nextSemiId = db.seminovos.length > 0 ? Math.max(...db.seminovos.map(s => s.id)) + 1 : 1;
+      const editId = Number(document.getElementById('rev-edit-id')?.value || 0);
+      const itemEmEdicao = editId ? db.seminovos.find(s => Number(s.id) === editId) : null;
+      const nextSemiId = editId || (db.seminovos.length > 0 ? Math.max(...db.seminovos.map(s => s.id)) + 1 : 1);
       const condicao = document.getElementById('rev-condicao').value;
       const modelo = document.getElementById('rev-nome').value.trim();
       const categoria = document.getElementById('rev-categoria')?.value || 'Celular';
@@ -5430,9 +5434,9 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       if (categoria === 'Celular' && !imei1Informado && !/^\d{8,}$/.test(imei)) { showToast('Informe o IMEI 1 para celulares antes de salvar.', 'error'); return; }
       if (['Notebook', 'PC Desktop', 'Periférico'].includes(categoria) && !serieInformado) { showToast('Informe o número de série para este tipo de equipamento.', 'error'); return; }
       const normalizarIdentificador = valor => String(valor || '').replace(/\D/g, '');
-      const imeisExistentes = (db.seminovos || []).flatMap(s => [s.imei, s.imei1, s.imei2]).map(normalizarIdentificador).filter(v => v.length >= 8);
+      const imeisExistentes = (db.seminovos || []).filter(s => Number(s.id) !== editId).flatMap(s => [s.imei, s.imei1, s.imei2]).map(normalizarIdentificador).filter(v => v.length >= 8);
       if (categoria === 'Celular' && [imei1Informado, document.getElementById('rev-imei2')?.value.trim() || ''].some(v => v && imeisExistentes.includes(normalizarIdentificador(v)))) { showToast('Este IMEI já está cadastrado em outro aparelho.', 'error'); return; }
-      const seriesExistentes = (db.seminovos || []).map(s => String(s.numeroSerie || '').trim().toLowerCase()).filter(Boolean);
+      const seriesExistentes = (db.seminovos || []).filter(s => Number(s.id) !== editId).map(s => String(s.numeroSerie || '').trim().toLowerCase()).filter(Boolean);
       if (serieInformado && seriesExistentes.includes(serieInformado.toLowerCase())) { showToast('Este número de série já está cadastrado em outro equipamento.', 'error'); return; }
       const qtd = Math.max(1, Number(document.getElementById('rev-qtd').value || 1));
       const vendedorNome = document.getElementById('rev-vendedor').value.trim();
@@ -5444,7 +5448,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       const margemPct = valorVenda > 0 ? (lucroUnitario / valorVenda) * 100 : 0;
       if (valorVenda <= 0) { showToast('Informe um preço de venda maior que zero.', 'error'); return; }
       if (valorVenda < custoTotal) { showToast(`Preço de venda abaixo do custo total (${custoTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}). Ajuste o valor para evitar prejuízo.`, 'error'); return; }
-      const arquivo = id => document.getElementById(id)?.files?.[0]?.name || '';
+      const arquivo = (id, antigo) => document.getElementById(id)?.files?.[0]?.name || itemEmEdicao?.documentos?.[antigo] || '';
 
       const novoAparelho = {
         id: nextSemiId,
@@ -5459,7 +5463,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         vendedorRgIe: document.getElementById('rev-vendedor-rgie')?.value.trim() || '',
         vendedorTelefone: document.getElementById('rev-vendedor-telefone')?.value.trim() || '',
         vendedorEndereco: document.getElementById('rev-vendedor-endereco')?.value.trim() || '',
-        documentos: { vendedor: arquivo('rev-doc-vendedor'), notaOrigem: arquivo('rev-doc-origem'), comprovantePagamento: arquivo('rev-doc-pagamento') },
+        documentos: { vendedor: arquivo('rev-doc-vendedor', 'vendedor'), notaOrigem: arquivo('rev-doc-origem', 'notaOrigem'), comprovantePagamento: arquivo('rev-doc-pagamento', 'comprovantePagamento') },
         categoria,
         marca: document.getElementById('rev-marca')?.value.trim() || '',
         modeloDetalhado: document.getElementById('rev-modelo-detalhado')?.value.trim() || '',
@@ -5491,23 +5495,25 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
         status: 'Pronto para Venda'
       };
 
-      db.seminovos.unshift(novoAparelho);
-
-      const nextEstId = db.estoque.length > 0 ? Math.max(...db.estoque.map(i => i.id)) + 1 : 1;
-      db.estoque.unshift({
-        id: nextEstId,
-        semiId: novoAparelho.id,
-        nome: `${modelo} [${condicao}]`,
-        categoria: condicao === 'PC Gamer / Setup' ? 'Notebooks & PCs' : 'Celulares (Tela/Bateria)',
-        qtd,
-        minimo: 1,
-        custo: custoTotal,
-        preco: valorVenda
-      });
+      if (itemEmEdicao) {
+        const posicao = db.seminovos.findIndex(s => Number(s.id) === editId);
+        db.seminovos[posicao] = { ...itemEmEdicao, ...novoAparelho, id: editId, dataCompra: itemEmEdicao.dataCompra || novoAparelho.dataCompra };
+        const estoqueVinculado = db.estoque.find(item => Number(item.semiId) === editId);
+        if (estoqueVinculado) Object.assign(estoqueVinculado, { nome: `${modelo} [${condicao}]`, qtd, custo: custoTotal, preco: valorVenda });
+        else {
+          const nextEstId = db.estoque.length > 0 ? Math.max(...db.estoque.map(i => i.id)) + 1 : 1;
+          db.estoque.unshift({ id: nextEstId, semiId: editId, nome: `${modelo} [${condicao}]`, categoria: condicao === 'PC Gamer / Setup' ? 'Notebooks & PCs' : 'Celulares (Tela/Bateria)', qtd, minimo: 1, custo: custoTotal, preco: valorVenda });
+        }
+      } else {
+        db.seminovos.unshift(novoAparelho);
+        const nextEstId = db.estoque.length > 0 ? Math.max(...db.estoque.map(i => i.id)) + 1 : 1;
+        db.estoque.unshift({ id: nextEstId, semiId: novoAparelho.id, nome: `${modelo} [${condicao}]`, categoria: condicao === 'PC Gamer / Setup' ? 'Notebooks & PCs' : 'Celulares (Tela/Bateria)', qtd, minimo: 1, custo: custoTotal, preco: valorVenda });
+      }
 
       selectedEstoqueInspect = { tipo: 'revenda', id: novoAparelho.id };
       saveDatabase();
       this.reset();
+      cancelarEdicaoSeminovo();
       document.getElementById('rev-qtd').value = '1';
       document.getElementById('rev-custos-adicionais').value = '0,00';
       calcRevendaCompraPreview();
@@ -5515,6 +5521,63 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       renderEstoque();
       showToast('Compra registrada em Novos & Seminovos e liberada para venda!');
     });
+
+    function setCampoRev(id, value) {
+      const el = document.getElementById(id);
+      if (el && value !== undefined && value !== null) el.value = value;
+    }
+
+    function editarSeminovo(id) {
+      const item = db.seminovos.find(s => Number(s.id) === Number(id));
+      if (!item) return;
+      navigate('seminovos');
+      setCampoRev('rev-edit-id', item.id);
+      setCampoRev('rev-nome', item.modelo || '');
+      setCampoRev('rev-condicao', item.condicao || 'Seminovo / Usado');
+      setCampoRev('rev-serial', item.imei || item.numeroSerie || '');
+      setCampoRev('rev-qtd', item.qtd || 1);
+      setCampoRev('rev-vendedor', item.vendedorNome || '');
+      setCampoRev('rev-custo', Number(item.valorCompra || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }));
+      setCampoRev('rev-custos-adicionais', Number(item.custosAdicionais || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }));
+      setCampoRev('rev-preco', Number(item.valorVenda || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }));
+      setCampoRev('rev-vendedor-tipo', item.vendedorTipo || 'Pessoa Física');
+      setCampoRev('rev-vendedor-cpfcnpj', item.vendedorCpfCnpj || '');
+      setCampoRev('rev-vendedor-rgie', item.vendedorRgIe || '');
+      setCampoRev('rev-vendedor-endereco', item.vendedorEndereco || '');
+      setCampoRev('rev-vendedor-telefone', item.vendedorTelefone || '');
+      setCampoRev('rev-categoria', item.categoria || 'Celular');
+      setCampoRev('rev-marca', item.marca || 'Apple');
+      alterarCatalogoCelularRevenda();
+      const modeloEl = document.getElementById('rev-modelo-detalhado');
+      if (modeloEl && item.modeloDetalhado && !Array.from(modeloEl.options).some(o => o.value === item.modeloDetalhado)) modeloEl.add(new Option(item.modeloDetalhado, item.modeloDetalhado));
+      setCampoRev('rev-modelo-detalhado', item.modeloDetalhado || '');
+      setCampoRev('rev-serial-detalhado', item.numeroSerie || '');
+      setCampoRev('rev-imei1', item.imei1 || '');
+      setCampoRev('rev-imei2', item.imei2 || '');
+      setCampoRev('rev-capacidade', item.armazenamento || 'Sem armazenamento');
+      setCampoRev('rev-cor', item.cor || 'Preto');
+      setCampoRev('rev-destino', item.destino || 'Revenda direta');
+      setCampoRev('rev-forma-pagamento', item.formaPagamentoCompra || 'PIX');
+      setCampoRev('rev-saude-bateria', item.saudeBateria || '');
+      setCampoRev('rev-acessorios', item.acessorios || '');
+      setCampoRev('rev-observacoes-estado', item.observacoesEstado || '');
+      const checks = item.checklist || {};
+      [['rev-check-liga','ligaVideo'],['rev-check-tela','tela'],['rev-check-bateria','bateria'],['rev-check-camera','cameraAudio'],['rev-check-conexoes','conexoes'],['rev-check-contas','semContas']].forEach(([checkId, key]) => { const el = document.getElementById(checkId); if (el) el.checked = Boolean(checks[key]); });
+      const termo = document.getElementById('rev-termo-procedencia'); if (termo) termo.checked = Boolean(item.termoProcedencia);
+      const btn = document.getElementById('rev-submit-btn'); if (btn) btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Salvar alterações do aparelho';
+      document.getElementById('rev-cancelar-edicao')?.classList.remove('hidden');
+      document.getElementById('revenda-equip-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      calcRevendaCompraPreview();
+      showToast(`Editando ${item.modelo}. Corrija os campos e salve as alterações.`);
+    }
+
+    function cancelarEdicaoSeminovo() {
+      const edit = document.getElementById('rev-edit-id');
+      if (edit) edit.value = '';
+      document.getElementById('rev-cancelar-edicao')?.classList.add('hidden');
+      const btn = document.getElementById('rev-submit-btn');
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-plus mr-1"></i> Salvar Compra e Liberar para Venda';
+    }
 
     function toggleSemiFields() {
       document.getElementById('semi-reparo-box').classList.toggle('hidden', !document.getElementById('semi-passou-reparo').checked);
@@ -5663,6 +5726,7 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
           </td>
           <td class="py-3 px-4 text-right space-x-1">
             <button onclick="puxarParaVenda(${s.id})" class="px-2.5 py-1.5 rounded-lg bg-[#F37021] text-white text-xs font-bold cursor-pointer">Vender</button>
+            <button onclick="editarSeminovo(${s.id})" class="p-1.5 rounded-lg bg-blue-50 text-[#084B9A] hover:bg-[#084B9A] hover:text-white text-xs cursor-pointer" title="Editar informações e valores"><i class="fa-solid fa-pen"></i></button>
             ${s.termoProcedencia ? `<button onclick="imprimirTermoProcedenciaSemi(${s.id})" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-[#084B9A] text-xs font-bold cursor-pointer" title="Imprimir termo de procedência"><i class="fa-solid fa-file-signature"></i></button>` : ''}
             <button onclick="deleteSemi(${s.id})" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
           </td>
