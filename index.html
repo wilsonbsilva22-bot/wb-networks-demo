@@ -34,6 +34,26 @@
     .tech-os-details > summary:after { content: '\f078'; font-family: 'Font Awesome 6 Free'; font-weight: 900; float: right; color: #94a3b8; transition: transform .2s ease; }
     .tech-os-details[open] > summary:after { transform: rotate(180deg); }
     .tech-step { min-height: 54px; }
+    /* Dashboard executivo: visual compacto, hierarquia clara e ação rápida */
+    #sidebar { background: #0B1530; }
+    #view-dashboard { max-width: 1480px; margin: 0 auto; }
+    #view-dashboard .dashboard-kpi-grid > div { position: relative; overflow: hidden; min-height: 128px; padding: 15px 16px; border-left-width: 4px; border-radius: 14px; }
+    #view-dashboard .dashboard-kpi-grid > div > div:first-child { margin-bottom: 2px; }
+    #view-dashboard .dashboard-kpi-grid > div p { font-size: 2rem; line-height: 1; letter-spacing: -.04em; }
+    #view-dashboard .dashboard-kpi-grid > div span:last-child { color: #64748b; font-size: 11px; }
+    #view-dashboard .dashboard-kpi-grid > div:nth-child(1) { border-left-color: #2563eb; }
+    #view-dashboard .dashboard-kpi-grid > div:nth-child(2) { border-left-color: #e11d48; }
+    #view-dashboard .dashboard-kpi-grid > div:nth-child(3) { border-left-color: #d97706; }
+    #view-dashboard .dashboard-kpi-grid > div:nth-child(4) { border-left-color: #059669; }
+    #view-dashboard .dashboard-kpi-grid > div:nth-child(5) { border-left-color: #7c3aed; }
+    #view-dashboard .dashboard-kpi-grid > div:nth-child(6) { border-left-color: #e11d48; }
+    .dashboard-step { position: relative; min-height: 76px; padding: 13px 14px; border: 1px solid #e2e8f0; background: #fff; border-radius: 14px; box-shadow: 0 4px 14px rgba(15,23,42,.04); }
+    .dashboard-step:hover { border-color: #f37021; box-shadow: 0 8px 20px rgba(15,23,42,.08); }
+    .dashboard-step:not(:last-child):after { content: '\f061'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; right: -21px; top: 29px; color: #cbd5e1; z-index: 2; }
+    .dashboard-section-title { color: #0b1530; font-size: 14px; font-weight: 900; letter-spacing: -.01em; }
+    .dashboard-empty { min-height: 44px !important; padding: 12px 16px !important; display: flex; align-items: center; justify-content: center; }
+    @media (max-width: 1023px) { .dashboard-step:not(:last-child):after { display: none; } }
+    @media (max-width: 640px) { #view-dashboard .dashboard-kpi-grid > div { min-height: 112px; padding: 13px; } #view-dashboard .dashboard-kpi-grid > div p { font-size: 1.7rem; } }
     #app-boot-screen { position: fixed; inset: 0; z-index: 20000; display: flex; align-items: center; justify-content: center; background: #f1f5f9; transition: opacity .18s ease; }
     #app-boot-screen.is-ready { opacity: 0; pointer-events: none; }
     #app-boot-screen .boot-card { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border: 1px solid #dbe4ef; border-radius: 16px; background: #fff; box-shadow: 0 12px 32px rgba(15, 23, 42, .08); color: #052B5C; font-size: 13px; font-weight: 800; }
@@ -380,10 +400,15 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <button onclick="navigate('buscar-os')"
-            class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer flex items-center gap-1.5">
+          <button onclick="navigate('dashboard'); setTimeout(() => document.getElementById('dash-search')?.focus(), 80)"
+            class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer flex items-center gap-1.5" title="Buscar OS (Ctrl+K)">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <span class="hidden sm:inline">Buscar OS</span>
+            <span class="hidden sm:inline">Buscar OS</span><kbd class="hidden xl:inline text-[10px] text-slate-400 border border-slate-300 rounded px-1.5 py-0.5">Ctrl K</kbd>
+          </button>
+          <button onclick="navigate('dashboard'); document.getElementById('portal-alert-list')?.scrollIntoView({behavior:'smooth'})"
+            class="relative p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer" title="Notificações do Portal">
+            <i class="fa-regular fa-bell"></i>
+            <span id="header-alert-dot" class="hidden absolute -right-0.5 -top-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-white"></span>
           </button>
           <button onclick="navigate('nova-os')"
             class="px-3.5 py-2 rounded-xl bg-[#F37021] hover:bg-[#D95D14] text-white text-xs font-bold shadow-sm transition cursor-pointer flex items-center gap-1.5">
@@ -402,22 +427,22 @@
               <span class="text-[11px] text-slate-500">Clique em qualquer etapa para avançar rapidamente</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
-              <button type="button" onclick="navigate('nova-os')" class="p-3 rounded-xl bg-blue-50/70 hover:bg-blue-100/80 border border-blue-200 text-left transition cursor-pointer">
+              <button type="button" onclick="navigate('nova-os')" class="dashboard-step text-left transition cursor-pointer">
                 <span class="px-2 py-0.5 rounded bg-[#084B9A] text-white text-[10px] font-black">ETAPA 1</span>
                 <strong class="block font-extrabold text-[#052B5C] mt-1.5">Chegada &amp; Abertura da OS</strong>
                 <span class="text-[11px] text-slate-600 block mt-0.5">Cliente chega, registra aparelho e abre OS.</span>
               </button>
-              <button type="button" onclick="navigate('area-tecnico')" class="p-3 rounded-xl bg-amber-50/70 hover:bg-amber-100/80 border border-amber-200 text-left transition cursor-pointer">
+              <button type="button" onclick="navigate('area-tecnico')" class="dashboard-step text-left transition cursor-pointer">
                 <span class="px-2 py-0.5 rounded bg-amber-600 text-white text-[10px] font-black">ETAPA 2</span>
                 <strong class="block font-extrabold text-amber-950 mt-1.5">Análise &amp; Relato Técnico</strong>
                 <span class="text-[11px] text-amber-900/80 block mt-0.5">Técnico avalia e relata o que precisa ser feito.</span>
               </button>
-              <button type="button" onclick="navigate('area-tecnico')" class="p-3 rounded-xl bg-orange-50/70 hover:bg-orange-100/80 border border-orange-200 text-left transition cursor-pointer">
+              <button type="button" onclick="navigate('area-tecnico')" class="dashboard-step text-left transition cursor-pointer">
                 <span class="px-2 py-0.5 rounded bg-[#F37021] text-white text-[10px] font-black">ETAPA 3</span>
                 <strong class="block font-extrabold text-orange-950 mt-1.5">Serviço, Peças &amp; Decisão</strong>
                 <span class="text-[11px] text-orange-900/80 block mt-0.5">Informe serviço/peças; cliente autoriza ou recusa.</span>
               </button>
-              <button type="button" onclick="navigate('area-tecnico')" class="p-3 rounded-xl bg-emerald-50/70 hover:bg-emerald-100/80 border border-emerald-200 text-left transition cursor-pointer">
+              <button type="button" onclick="navigate('area-tecnico')" class="dashboard-step text-left transition cursor-pointer">
                 <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black">ETAPA 4</span>
                 <strong class="block font-extrabold text-emerald-950 mt-1.5">Pagamento e Entrega</strong>
                 <span class="text-[11px] text-emerald-900/80 block mt-0.5">Autorizado abre pop-up de pagamento e encerra entrega.</span>
@@ -425,7 +450,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="dashboard-kpi-grid grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
             <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-slate-500 uppercase">Total de OS</span>
@@ -543,6 +568,16 @@
                 </thead>
                 <tbody id="os-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
               </table>
+            </div>
+          </div>
+
+          <div class="bg-[#0B1530] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div><span class="text-[10px] font-black uppercase tracking-wider text-blue-200">Atalhos operacionais</span><p class="text-xs text-white font-semibold mt-0.5">Ações mais usadas pela equipe</p></div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="navigate('nova-os')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-[#F37021] text-white text-[11px] font-bold transition cursor-pointer"><i class="fa-solid fa-plus mr-1"></i>Abrir OS</button>
+              <button type="button" onclick="navigate('area-tecnico')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition cursor-pointer"><i class="fa-solid fa-screwdriver-wrench mr-1"></i>Bancada</button>
+              <button type="button" onclick="navigate('vendas')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition cursor-pointer"><i class="fa-solid fa-cash-register mr-1"></i>Nova venda</button>
+              <button type="button" onclick="navigate('estoque')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition cursor-pointer"><i class="fa-solid fa-boxes-stacked mr-1"></i>Estoque</button>
             </div>
           </div>
         </section>
@@ -2731,8 +2766,9 @@
       if (!list || !count) return;
       const alerts = (db.alertasPortal || []).filter(a => !a.respondidoEm);
       count.textContent = `${alerts.length} pendente${alerts.length === 1 ? '' : 's'}`;
+      document.getElementById('header-alert-dot')?.classList.toggle('hidden', alerts.length === 0);
       if (!alerts.length) {
-        list.innerHTML = '<div class="md:col-span-2 py-5 text-center text-xs text-slate-400"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i>Nenhuma decisão aguardando resposta.</div>';
+        list.innerHTML = '<div class="dashboard-empty md:col-span-2 text-xs text-slate-500"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i>Nenhuma decisão aguardando resposta.</div>';
         return;
       }
       list.innerHTML = alerts.map(alerta => {
@@ -6472,6 +6508,14 @@ CREATE TABLE compras_seminovos (
       renderDashboard();
       showToast('Banco de dados restaurado para o padrão!');
     }
+
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        navigate('dashboard');
+        setTimeout(() => document.getElementById('dash-search')?.focus(), 80);
+      }
+    });
 
     window.addEventListener('DOMContentLoaded', async () => {
       loadTechnicianNotifications();
