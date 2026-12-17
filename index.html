@@ -51,6 +51,8 @@
     .dashboard-step:hover { border-color: #f37021; box-shadow: 0 8px 20px rgba(15,23,42,.08); }
     .dashboard-step:not(:last-child):after { content: '\f061'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; right: -21px; top: 29px; color: #cbd5e1; z-index: 2; }
     .dashboard-section-title { color: #0b1530; font-size: 14px; font-weight: 900; letter-spacing: -.01em; }
+    .dashboard-bar-track { height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+    .dashboard-bar-fill { height: 100%; border-radius: inherit; transition: width .35s ease; }
     .dashboard-empty { min-height: 44px !important; padding: 12px 16px !important; display: flex; align-items: center; justify-content: center; }
     @media (max-width: 1023px) { .dashboard-step:not(:last-child):after { display: none; } }
     @media (max-width: 640px) { #view-dashboard .dashboard-kpi-grid > div { min-height: 112px; padding: 13px; } #view-dashboard .dashboard-kpi-grid > div p { font-size: 1.7rem; } }
@@ -495,6 +497,17 @@
               <div class="flex items-center justify-between"><span class="text-xs font-bold text-rose-700 uppercase">Canceladas</span><span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-ban"></i></span></div>
               <p id="kpi-canceladas" class="text-2xl sm:text-3xl font-black text-rose-600 mt-2">0</p>
               <span class="text-[11px] text-slate-400">Recusadas pelo cliente</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+              <div class="flex items-center justify-between mb-3"><h3 class="dashboard-section-title"><i class="fa-solid fa-chart-pie text-[#084B9A] mr-1.5"></i>OS por etapa</h3><span class="text-[10px] text-slate-400">visão atual</span></div>
+              <div id="dash-stage-bars" class="space-y-2"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+              <div class="flex items-center justify-between mb-3"><h3 class="dashboard-section-title"><i class="fa-solid fa-chart-column text-[#F37021] mr-1.5"></i>Entradas recentes</h3><span class="text-[10px] text-slate-400">últimas OS</span></div>
+              <div id="dash-recent-bars" class="space-y-2"></div>
             </div>
           </div>
 
@@ -3613,6 +3626,23 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       document.getElementById('kpi-concluidos').textContent = db.ordens.filter(o => isOsEncerrada(o) || o.situacao === 'Concluído').length;
       document.getElementById('kpi-pagas').textContent = db.ordens.filter(isOsPaga).length;
       document.getElementById('kpi-canceladas').textContent = db.ordens.filter(isOsCancelada).length;
+      const stageBox = document.getElementById('dash-stage-bars');
+      if (stageBox) {
+        const stages = [
+          ['Em análise', ['Aguardando Análise do Técnico'], '#2563eb'],
+          ['Aguardando cliente', ['Esperando Autorização do Cliente'], '#d97706'],
+          ['Em execução', ['Autorizado pelo Cliente', 'Em Andamento', 'Em Manutenção', 'Espera de Peça'], '#7c3aed'],
+          ['Concluídas', ['Concluído', 'Entregue ao Cliente'], '#059669']
+        ];
+        const maxStage = Math.max(1, ...stages.map(([,situacoes]) => db.ordens.filter(o => situacoes.includes(o.situacao)).length));
+        stageBox.innerHTML = stages.map(([label, situacoes, color]) => { const total = db.ordens.filter(o => situacoes.includes(o.situacao)).length; return `<div><div class="flex items-center justify-between text-[11px] mb-1"><span class="font-semibold text-slate-600">${label}</span><strong class="text-slate-800">${total}</strong></div><div class="dashboard-bar-track"><div class="dashboard-bar-fill" style="width:${Math.round(total / maxStage * 100)}%;background:${color}"></div></div></div>`; }).join('');
+      }
+      const recentBox = document.getElementById('dash-recent-bars');
+      if (recentBox) {
+        const recent = db.ordens.slice(-5).reverse();
+        const maxRecent = Math.max(1, recent.length);
+        recentBox.innerHTML = recent.length ? recent.map((o, index) => `<div><div class="flex items-center justify-between text-[11px] mb-1"><span class="font-semibold text-slate-600 truncate pr-3">${o.codigo} • ${o.equipamento || 'Equipamento'}</span><strong class="text-slate-800">${o.dataEntrada || 'recente'}</strong></div><div class="dashboard-bar-track"><div class="dashboard-bar-fill" style="width:${Math.round((recent.length - index) / maxRecent * 100)}%;background:#F37021"></div></div></div>`).join('') : '<div class="dashboard-empty text-xs text-slate-500"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i>Nenhuma entrada recente.</div>';
+      }
       renderRetiradaAlerts();
       renderPortalAlerts();
 
