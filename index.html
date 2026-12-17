@@ -36,7 +36,17 @@
     .tech-step { min-height: 54px; }
     /* Dashboard executivo: visual compacto, hierarquia clara e ação rápida */
     #sidebar { background: #0B1530; }
-    #view-dashboard { max-width: 1480px; margin: 0 auto; }
+    #view-dashboard { max-width: 1480px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 286px; grid-template-areas: "flow flow" "kpis kpis" "table charts" "filters charts" "retirada retirada" "portal portal" "shortcuts shortcuts"; gap: 14px; }
+    #view-dashboard > * { margin-top: 0 !important; }
+    #view-dashboard .dashboard-flow { grid-area: flow; }
+    #view-dashboard .dashboard-kpis { grid-area: kpis; }
+    #view-dashboard .dashboard-table { grid-area: table; min-width: 0; }
+    #view-dashboard .dashboard-charts { grid-area: charts; display: flex; flex-direction: column; min-width: 0; }
+    #view-dashboard .dashboard-charts > div { flex: 1; }
+    #view-dashboard .dashboard-filters { grid-area: filters; min-width: 0; }
+    #view-dashboard .dashboard-alert-retirada { grid-area: retirada; }
+    #view-dashboard .dashboard-alert-portal { grid-area: portal; }
+    #view-dashboard .dashboard-shortcuts { grid-area: shortcuts; }
     #view-dashboard .dashboard-kpi-grid > div { position: relative; overflow: hidden; min-height: 128px; padding: 15px 16px; border-left-width: 4px; border-radius: 14px; }
     #view-dashboard .dashboard-kpi-grid > div > div:first-child { margin-bottom: 2px; }
     #view-dashboard .dashboard-kpi-grid > div p { font-size: 2rem; line-height: 1; letter-spacing: -.04em; }
@@ -54,7 +64,7 @@
     .dashboard-bar-track { height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
     .dashboard-bar-fill { height: 100%; border-radius: inherit; transition: width .35s ease; }
     .dashboard-empty { min-height: 44px !important; padding: 12px 16px !important; display: flex; align-items: center; justify-content: center; }
-    @media (max-width: 1023px) { .dashboard-step:not(:last-child):after { display: none; } }
+    @media (max-width: 1023px) { #view-dashboard { display: flex; flex-direction: column; gap: 14px; } #view-dashboard .dashboard-flow { order: 1; } #view-dashboard .dashboard-kpis { order: 2; } #view-dashboard .dashboard-filters { order: 3; } #view-dashboard .dashboard-table { order: 4; } #view-dashboard .dashboard-charts { order: 5; } #view-dashboard .dashboard-alert-retirada { order: 6; } #view-dashboard .dashboard-alert-portal { order: 7; } #view-dashboard .dashboard-shortcuts { order: 8; } .dashboard-step:not(:last-child):after { display: none; } }
     @media (max-width: 640px) { #view-dashboard .dashboard-kpi-grid > div { min-height: 112px; padding: 13px; } #view-dashboard .dashboard-kpi-grid > div p { font-size: 1.7rem; } }
     #app-boot-screen { position: fixed; inset: 0; z-index: 20000; display: flex; align-items: center; justify-content: center; background: #f1f5f9; transition: opacity .18s ease; }
     #app-boot-screen.is-ready { opacity: 0; pointer-events: none; }
@@ -286,7 +296,7 @@
     <div id="mobile-overlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
 
     <aside id="sidebar"
-      class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-[#052B5C] text-white flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0 shadow-xl">
+      class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-[#052B5C] text-white flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0 shadow-xl">
       <div class="overflow-y-auto flex-1">
         <div class="p-5 border-b border-white/10 flex items-center justify-between">
           <div class="flex items-center gap-3">
@@ -423,7 +433,7 @@
       <main class="p-4 sm:p-6 lg:p-8 space-y-6 flex-1">
         <!-- VIEW 1: DASHBOARD -->
         <section id="view-dashboard" class="space-y-6 animate-view">
-          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-sm">
+          <div class="dashboard-flow bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <span class="text-xs font-black uppercase tracking-wider text-[#052B5C]"><i class="fa-solid fa-route text-[#F37021] mr-1.5"></i> Fluxo de Atendimento da WB Networks</span>
               <span class="text-[11px] text-slate-500">Clique em qualquer etapa para avançar rapidamente</span>
@@ -452,7 +462,7 @@
             </div>
           </div>
 
-          <div class="dashboard-kpi-grid grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+          <div class="dashboard-kpis dashboard-kpi-grid grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
             <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-slate-500 uppercase">Total de OS</span>
@@ -500,7 +510,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div class="dashboard-charts grid grid-cols-1 lg:grid-cols-2 gap-3">
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
               <div class="flex items-center justify-between mb-3"><h3 class="dashboard-section-title"><i class="fa-solid fa-chart-pie text-[#084B9A] mr-1.5"></i>OS por etapa</h3><span class="text-[10px] text-slate-400">visão atual</span></div>
               <div id="dash-stage-bars" class="space-y-2"></div>
@@ -511,7 +521,7 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+          <div class="dashboard-alert-retirada bg-white rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-amber-100 flex flex-wrap items-center justify-between gap-2 bg-amber-50/50">
               <div><h3 class="font-extrabold text-amber-950 text-sm"><i class="fa-solid fa-calendar-days text-amber-600 mr-1.5"></i>Retiradas próximas do prazo</h3><p class="text-[11px] text-amber-900/70 mt-0.5">Alertas internos calculados a partir da notificação de conclusão ou recusa.</p></div>
               <span id="retirada-alert-count" class="text-xs font-black px-3 py-1 rounded-full bg-amber-100 text-amber-800">0 alertas</span>
@@ -519,7 +529,7 @@
             <div id="retirada-alert-list" class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
           </div>
 
-          <div class="bg-white rounded-2xl border-2 border-violet-200 shadow-sm overflow-hidden">
+          <div class="dashboard-alert-portal bg-white rounded-2xl border-2 border-violet-200 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-violet-100 flex flex-wrap items-center justify-between gap-2 bg-violet-50/60">
               <div><h3 class="font-extrabold text-violet-950 text-sm"><i class="fa-solid fa-bell text-violet-600 mr-1.5"></i>Decisões do Portal aguardando resposta</h3><p class="text-[11px] text-violet-900/70 mt-0.5">Permanece aqui até alguém da equipe responder o cliente pelo WhatsApp.</p></div>
               <span id="portal-alert-count" class="text-xs font-black px-3 py-1 rounded-full bg-violet-100 text-violet-800">0 pendentes</span>
@@ -527,7 +537,7 @@
             <div id="portal-alert-list" class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3"></div>
           </div>
 
-          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3">
+          <div class="dashboard-filters bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3">
             <div class="flex-1 relative">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
               <input type="text" id="dash-search" oninput="renderDashboard()"
@@ -561,7 +571,7 @@
             </label>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="dashboard-table bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between">
               <h3 class="font-extrabold text-[#052B5C] text-sm">Fila de Equipamentos &amp; Ordens de Serviço Ativas</h3>
               <span id="dash-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-[#084B9A]">0 registros</span>
@@ -584,7 +594,7 @@
             </div>
           </div>
 
-          <div class="bg-[#0B1530] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <div class="dashboard-shortcuts bg-[#0B1530] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
             <div><span class="text-[10px] font-black uppercase tracking-wider text-blue-200">Atalhos operacionais</span><p class="text-xs text-white font-semibold mt-0.5">Ações mais usadas pela equipe</p></div>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="navigate('nova-os')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-[#F37021] text-white text-[11px] font-bold transition cursor-pointer"><i class="fa-solid fa-plus mr-1"></i>Abrir OS</button>
