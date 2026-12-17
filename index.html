@@ -5994,7 +5994,12 @@ O documento completo pode ser impresso ou reimpresso diretamente no sistema. Est
       if (venda.estoqueId) { const item = (db.estoque || []).find(i => Number(i.id) === Number(venda.estoqueId)); if (item) return item; }
       if (venda.semiId) { const item = (db.estoque || []).find(i => Number(i.semiId) === Number(venda.semiId)); if (item) return item; }
       const serial = String(venda.serial || '').trim().toLowerCase();
-      if (serial && serial !== 'n/i') return (db.estoque || []).find(i => String(i.imei || i.serial || '').trim().toLowerCase() === serial) || null;
+      if (serial && serial !== 'n/i') {
+        const direto = (db.estoque || []).find(i => String(i.imei || i.serial || '').trim().toLowerCase() === serial);
+        if (direto) return direto;
+        const semi = (db.seminovos || []).find(item => String(item.imei || item.serial || '').trim().toLowerCase() === serial);
+        if (semi) return (db.estoque || []).find(i => Number(i.semiId) === Number(semi.id)) || null;
+      }
       return null;
     }
 
